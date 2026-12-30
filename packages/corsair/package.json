@@ -9,6 +9,14 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@repo/env": "workspace:*", "@repo/database": "workspace:*", "corsair": "^0.1.76", "@corsair-dev/gmail": "^0.1.4", "@corsair-dev/googlecalendar": "^0.1.4"
+    "@corsair-dev/facebook": "^0.1.1",
+    "@corsair-dev/gmail": "^0.1.4",
+    "@corsair-dev/googlecalendar": "^0.1.4",
+    "@corsair-dev/instagram": "^0.1.1",
+    "@corsair-dev/twitter": "^0.1.4",
+    "@corsair-dev/youtube": "^0.1.4",
+    "@repo/database": "workspace:*",
+    "@repo/env": "workspace:*",
+    "corsair": "0.1.77"
   }
 }

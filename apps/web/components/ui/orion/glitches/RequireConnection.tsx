@@ -5,9 +5,10 @@ import { connectionStatus } from "~/hooks/connections";
 import { Button } from "~/components/ui/button";
 import { connectProvider, type ConnectionProvider } from "~/lib/connect";
 
-type Require = ConnectionProvider | "both";
+type RequiredProvider = Extract<ConnectionProvider, "gmail" | "googlecalendar">;
+type Require = RequiredProvider | "both";
 
-const META: Record<ConnectionProvider, { label: string; icon: typeof Mail; description: string }> =
+const META: Record<RequiredProvider, { label: string; icon: typeof Mail; description: string }> =
   {
     gmail: {
       label: "Gmail",
@@ -21,13 +22,13 @@ const META: Record<ConnectionProvider, { label: string; icon: typeof Mail; descr
     },
   };
 
-function requiredProviders(require: Require): ConnectionProvider[] {
+function requiredProviders(require: Require): RequiredProvider[] {
   if (require === "both") return ["gmail", "googlecalendar"];
   return [require];
 }
 
 function isSatisfied(
-  data: { gmail: boolean; googlecalendar: boolean } | undefined,
+  data: Partial<Record<ConnectionProvider, boolean>> | undefined,
   require: Require,
 ) {
   if (!data) return false;
@@ -47,9 +48,9 @@ export function RequireConnection({ require, children, loading }: RequireConnect
 
   if (isPending) {
     return (
-      loading && (
-        <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center">
-          <Loader2 className="mr-2 size-5 animate-spin" />
+      loading ?? (
+        <div className="flex h-full w-full items-center justify-center" aria-label="Loading">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
         </div>
       )
     );
@@ -57,8 +58,8 @@ export function RequireConnection({ require, children, loading }: RequireConnect
 
   if (isError) {
     return (
-      <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center p-6 text-sm text-destructive">
-        Could nt load connection status. Try refreshing.
+      <div className="flex h-full w-full items-center justify-center p-6 text-sm text-destructive">
+        Your connections didn’t load. Refresh the page to try again.
       </div>
     );
   }
@@ -70,7 +71,7 @@ export function RequireConnection({ require, children, loading }: RequireConnect
   const missing = requiredProviders(require).filter((p) => !data?.[p]);
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full items-center justify-center p-6">
+    <div className="flex h-full w-full items-center justify-center p-6">
       <div className="w-full max-w-md space-y-4 rounded-xl border border-border bg-card p-6">
         <div>
           <h2 className="text-lg font-semibold text-foreground">Connect your accounts</h2>

@@ -1,14 +1,18 @@
 // packages/services/corsair/index.ts
 import { createCorsair } from "corsair";
+import { facebook } from "@corsair-dev/facebook";
 import { gmail } from "@corsair-dev/gmail";
 import { googlecalendar } from "@corsair-dev/googlecalendar";
+import { instagram } from "@corsair-dev/instagram";
+import { twitter } from "@corsair-dev/twitter";
+import { youtube } from "@corsair-dev/youtube";
 import { env } from "@repo/env";
 import { sanitizeGmailRawMessage } from "./gmail-raw";
-import { ensureOAuthAccessToken } from "./oauth";
+import { ensureOAuthAccessToken, withManagedGoogleToken } from "./oauth";
 import type { OAuthIntegrationName } from "./oauth";
 import { corsairDatabase, pool } from "./shared";
 
-export { ensureOAuthAccessToken } from "./oauth";
+export { ensureOAuthAccessToken, getGoogleAccessToken, OAuthReconnectRequiredError } from "./oauth";
 export type { OAuthIntegrationName } from "./oauth";
 export { corsairDatabase, pool } from "./shared";
 
@@ -16,7 +20,14 @@ export const corsair = createCorsair({
   database: pool,
   kek: env.CORSAIR_KEK,
   multiTenancy: true,
-  plugins: [gmail({ authType: "oauth_2" }), googlecalendar({ authType: "oauth_2" })],
+  plugins: [
+    withManagedGoogleToken(gmail({ authType: "oauth_2" })),
+    withManagedGoogleToken(googlecalendar({ authType: "oauth_2" })),
+    withManagedGoogleToken(youtube({ authType: "oauth_2" })),
+    facebook({ authType: "oauth_2" }),
+    instagram({ authType: "oauth_2" }),
+    twitter({ authType: "oauth_2" }),
+  ],
 });
 
 const gmailSendPatched = Symbol("gmailSendPatched");
@@ -60,13 +71,36 @@ async function isPluginConnectionUsable(
   return ensureOAuthAccessToken(tenantId, plugin);
 }
 
-export async function getCorsairConnectionStatus(tenantId: string) {
+export type CorsairConnectionStatus = {
+  gmail: boolean;
+  googlecalendar: boolean;
+  youtube: boolean;
+  facebook: boolean;
+  instagram: boolean;
+  twitter: boolean;
+};
+
+const CONNECTION_PLUGINS = [
+  "gmail",
+  "googlecalendar",
+  "youtube",
+  "facebook",
+  "instagram",
+  "twitter",
+] as const satisfies readonly OAuthIntegrationName[];
+
+export async function getCorsairConnectionStatus(
+  tenantId: string,
+): Promise<CorsairConnectionStatus> {
   const status = await corsair.manage.connectionStatus.get({ tenantId });
 
-  const [gmail, googlecalendar] = await Promise.all([
-    isPluginConnectionUsable(tenantId, "gmail", status.gmail),
-    isPluginConnectionUsable(tenantId, "googlecalendar", status.googlecalendar),
-  ]);
+  const entries = await Promise.all(
+    CONNECTION_PLUGINS.map(async (plugin) => {
+      const corsairStatus = status[plugin as keyof typeof status] as string | undefined;
+      const usable = await isPluginConnectionUsable(tenantId, plugin, corsairStatus);
+      return [plugin, usable] as const;
+    }),
+  );
 
-  return { gmail, googlecalendar };
+  return Object.fromEntries(entries) as CorsairConnectionStatus;
 }

@@ -1,14 +1,12 @@
 "use client";
 
-import { Drafts } from "~/components/ui/orion/dashboard/Drafts";
+import { MailView } from "~/components/ui/orion/mail/MailView";
 import { RequireConnection } from "~/components/ui/orion/glitches/RequireConnection";
 
 export default function DraftsPage() {
   return (
-    <div className="h-full min-h-0 w-full">
-      <RequireConnection require="gmail">
-        <Drafts />
-      </RequireConnection>
-    </div>
+    <RequireConnection require="gmail">
+      <MailView title="Drafts" folder="drafts" source={{ kind: "drafts" }} emptyText="You have no drafts." />
+    </RequireConnection>
   );
 }

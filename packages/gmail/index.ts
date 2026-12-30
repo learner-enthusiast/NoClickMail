@@ -1,7 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { ensureOAuthAccessToken, withCorsairTenant } from "@repo/corsair";
 import { AppError, httpStatusFromError } from "@repo/error";
+import { buildRawMessage } from "./raw-message";
 import type {
+  ArchiveMessageInputModelType,
   ContactSuggestionModelType,
   DeleteMessageInputModelType,
   DeleteMessageOutputModelType,
@@ -10,6 +11,9 @@ import type {
   GmailDraftDetailType,
   GmailMessageDetailType,
   GmailMessageSummaryType,
+  GmailSuccessOutputModelType,
+  GetThreadInputModelType,
+  GmailThreadType,
   ListByCategoryInputModelType,
   ListByLabelInputModelType,
   ListDraftsInputModelType,
@@ -38,6 +42,7 @@ type GmailMessage = {
   payload?: MessagePart;
 };
 type MessagePart = {
+  filename?: string;
   mimeType?: string;
   headers?: { name?: string; value?: string }[];
   body?: { data?: string };
@@ -45,7 +50,7 @@ type MessagePart = {
 };
 
 const GMAIL_FORBIDDEN_MSG =
-  "Gmail access denied. Open Connections in the header and reconnect Gmail.";
+  "Gmail access denied. Open Settings and reconnect Gmail.";
 
 function rethrowGmailError(err: unknown): never {
   if (err instanceof AppError) throw err;
@@ -122,14 +127,54 @@ class GmailService {
         format: "full",
       })) as GmailMessage;
 
-      const { text, html } = this.extractBody(msg.payload);
+      return this.toDetail(msg);
+    });
+  }
+
+  /** Every message in a conversation, oldest first. */
+  async getThread(tenantId: string, input: GetThreadInputModelType): Promise<GmailThreadType> {
+    return withGmail(async () => {
+      const thread = await (await this.gmail(tenantId)).threads.get({
+        id: input.id,
+        format: "full",
+      });
+      const messages = (thread.messages ?? []) as GmailMessage[];
       return {
-        ...this.toSummary(msg),
-        to: this.header(msg, "To"),
-        cc: this.header(msg, "Cc"),
-        bodyText: text,
-        bodyHtml: html,
+        id: input.id,
+        messages: messages
+          .map((msg) => this.toDetail(msg))
+          .filter((msg) => !msg.draft && (input.includeTrash || !msg.trashed)),
       };
+    });
+  }
+
+  private toDetail(msg: GmailMessage): GmailMessageDetailType {
+    const { text, html } = this.extractBody(msg.payload);
+    return {
+      ...this.toSummary(msg),
+      cc: this.header(msg, "Cc"),
+      replyTo: this.header(msg, "Reply-To"),
+      messageIdHeader: this.header(msg, "Message-ID"),
+      references: this.header(msg, "References"),
+      attachmentNames: this.attachmentNames(msg.payload),
+      bodyText: text,
+      bodyHtml: html,
+    };
+  }
+
+  /** Archiving in Gmail means removing the INBOX label; undo adds it back. */
+  async archiveMessage(
+    tenantId: string,
+    input: ArchiveMessageInputModelType,
+  ): Promise<GmailSuccessOutputModelType> {
+    return withGmail(async () => {
+      const gmail = await this.gmail(tenantId);
+      await gmail.messages.modify({
+        id: input.id,
+        addLabelIds: input.archived ? [] : ["INBOX"],
+        removeLabelIds: input.archived ? ["INBOX"] : [],
+      });
+      return { success: true };
     });
   }
 
@@ -138,8 +183,10 @@ class GmailService {
     input: SendMessageRuntimeInputModelType,
   ): Promise<SendMessageOutputModelType> {
     return withGmail(async () => {
-      const raw = this.buildRawMessage(input);
-      const sent = (await (await this.gmail(tenantId)).messages.send({ raw })) as GmailMessage;
+      const raw = buildRawMessage(input);
+      const sent = (await (
+        await this.gmail(tenantId)
+      ).messages.send({ raw, threadId: input.threadId })) as GmailMessage;
       return { id: sent.id ?? "", threadId: sent.threadId ?? "" };
     });
   }
@@ -187,53 +234,18 @@ class GmailService {
     return { text, html };
   }
 
+  /** Real attachments only: inline images carry a Content-ID and already show in the body. */
+  private attachmentNames(part?: MessagePart): string[] {
+    if (!part) return [];
+    const inline = part.headers?.some((h) => h.name?.toLowerCase() === "content-id");
+    const own = part.filename && !inline ? [part.filename] : [];
+    return [...own, ...(part.parts ?? []).flatMap((child) => this.attachmentNames(child))];
+  }
+
   private decodeBase64Url(data: string): string {
     return Buffer.from(data, "base64url").toString("utf8");
   }
 
-  private buildRawMessage(input: SendMessageRuntimeInputModelType): string {
-    const attachments = input.attachments ?? [];
-
-    if (attachments.length === 0) {
-      const message = [
-        "MIME-Version: 1.0",
-        `To: ${input.to}`,
-        `Subject: ${input.subject}`,
-        "Content-Type: text/plain; charset=UTF-8",
-        "",
-        input.body,
-      ].join("\r\n");
-      return Buffer.from(message).toString("base64url");
-    }
-
-    const boundary = `----=_Part_${randomBytes(16).toString("hex")}`;
-    const parts: string[] = [
-      "MIME-Version: 1.0",
-      `To: ${input.to}`,
-      `Subject: ${input.subject}`,
-      `Content-Type: multipart/mixed; boundary="${boundary}"`,
-      "",
-      `--${boundary}`,
-      "Content-Type: text/plain; charset=UTF-8",
-      "Content-Transfer-Encoding: 7bit",
-      "",
-      input.body,
-    ];
-
-    for (const attachment of attachments) {
-      parts.push(
-        `--${boundary}`,
-        `Content-Type: ${attachment.mimeType}; name="${attachment.filename}"`,
-        "Content-Transfer-Encoding: base64",
-        `Content-Disposition: attachment; filename="${attachment.filename}"`,
-        "",
-        attachment.content.toString("base64"),
-      );
-    }
-
-    parts.push(`--${boundary}--`, "");
-    return Buffer.from(parts.join("\r\n")).toString("base64url");
-  }
   async listSentContacts(
     tenantId: string,
     input: ListSentContactsInputModelType,
@@ -259,7 +271,6 @@ class GmailService {
     );
 
     const byEmail = new Map<string, ContactSuggestionModelType>();
-    const to = JSON.stringify(messages[0]?.payload);
 
     for (const msg of messages) {
       for (const headerName of ["To", "Cc", "Bcc"] as const) {
@@ -408,16 +419,11 @@ class GmailService {
 
     const draft = await gmail.drafts.get({ id: input.id, format: "full" });
     const msg = draft.message as GmailMessage;
-    const { text, html } = this.extractBody(msg.payload);
 
     return {
-      ...this.toSummary({ ...msg, id: input.id }),
+      ...this.toDetail({ ...msg, id: input.id }),
       draftId: input.id,
       messageId: msg.id,
-      to: this.header(msg, "To"),
-      cc: this.header(msg, "Cc"),
-      bodyText: text,
-      bodyHtml: html,
     };
   }
   async listLabels(tenantId: string): Promise<ListLabelsOutputModelType> {

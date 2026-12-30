@@ -11,6 +11,15 @@ export const connectionsRouter = router({
   status: authenticatedProcedure
     .meta({ openapi: { method: "GET", path: getPath("/status"), tags: TAGS } })
     .input(zodUndefinedModel)
-    .output(z.object({ gmail: z.boolean(), googlecalendar: z.boolean() }))
+    .output(
+      z.object({
+        gmail: z.boolean(),
+        googlecalendar: z.boolean(),
+        youtube: z.boolean(),
+        facebook: z.boolean(),
+        instagram: z.boolean(),
+        twitter: z.boolean(),
+      }),
+    )
     .query(({ ctx }) => getCorsairConnectionStatus(ctx.user)),
 });

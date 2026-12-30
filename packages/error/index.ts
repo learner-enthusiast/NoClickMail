@@ -25,7 +25,7 @@ export const tooManyRequests = (msg = "Too many requests") =>
   new AppError(msg, "TOO_MANY_REQUESTS");
 
 const GOOGLE_ACCESS_DENIED_MSG =
-  "Google access was denied. Open Connections in the header and reconnect Gmail or Calendar.";
+  "Google access was denied. Open Settings and reconnect Gmail or Calendar.";
 
 export function httpStatusFromError(err: unknown): number | undefined {
   if (!err || typeof err !== "object") return undefined;

@@ -1,11 +1,15 @@
 import { gmailService } from "../../services";
 import {
+  archiveMessageInputModel,
   deleteMessageInputModel,
   deleteMessageOutputModel,
   getDraftInputModel,
   getMessageInputModel,
+  getThreadInputModel,
   gmailDraftDetailModel,
   gmailMessageDetailModel,
+  gmailSuccessOutputModel,
+  gmailThreadModel,
   listByCategoryInputModel,
   listByLabelInputModel,
   listDraftsInputModel,
@@ -38,7 +42,7 @@ const getPath = generatePath("/gmail");
  * (`/approval/:id`), not through blocking these routes.
  *
  * If you see "Forbidden", Gmail is disconnected or the OAuth token expired —
- * reconnect via the Connections menu (header refresh icon).
+ * reconnect from Settings.
  */
 export const gmailRouter = router({
   inbox: authenticatedProcedure
@@ -52,6 +56,18 @@ export const gmailRouter = router({
     .input(getMessageInputModel)
     .output(gmailMessageDetailModel)
     .query(({ ctx, input }) => gmailService.getMessage(ctx.user, input)),
+
+  thread: authenticatedProcedure
+    .meta({ openapi: { method: "GET", path: getPath("/thread"), tags: TAGS } })
+    .input(getThreadInputModel)
+    .output(gmailThreadModel)
+    .query(({ ctx, input }) => gmailService.getThread(ctx.user, input)),
+
+  archiveMessage: csrfProtectedProcedure
+    .meta({ openapi: { method: "PATCH", path: getPath("/message/archive"), tags: TAGS } })
+    .input(archiveMessageInputModel)
+    .output(gmailSuccessOutputModel)
+    .mutation(({ ctx, input }) => gmailService.archiveMessage(ctx.user, input)),
 
   send: csrfProtectedProcedure
     .meta({ openapi: { method: "POST", path: getPath("/send"), tags: TAGS } })

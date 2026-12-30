@@ -20,14 +20,7 @@ type AuthContextValue = {
   isLoggingOut: boolean;
 };
 
-const AUTHENTICATED_ROUTES = [
-  "/dashboard/inbox",
-  "/dashboard/calendar",
-  "/dashboard/sent",
-  "/dashboard/drafts",
-  "/dashboard/trash",
-  "/dashboard/help",
-];
+const AUTHENTICATED_ROUTES = ["/dashboard", "/approvals", "/approval"];
 
 function isAuthenticatedRoute(pathname: string) {
   return AUTHENTICATED_ROUTES.some(

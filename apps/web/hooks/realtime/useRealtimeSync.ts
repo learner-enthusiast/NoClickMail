@@ -2,13 +2,13 @@
 
 import { useEffect } from "react";
 import { useAuth } from "~/components/ui/orion/authProvider";
+import { API_BASE } from "~/lib/connect";
 import { trpc } from "~/trpc/client";
-import { env } from "~/env";
 
-const API_BASE = (env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/trpc").replace(
-  /\/trpc\/?$/,
-  "",
-);
+/** Gmail sends several notifications for one change, so wait for them to settle. */
+const SETTLE_MS = 1_500;
+/** A tab left in the background stops listening after this long, so it costs the server nothing. */
+const HIDDEN_GRACE_MS = 60_000;
 
 export function useRealtimeSync() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -17,23 +17,54 @@ export function useRealtimeSync() {
   useEffect(() => {
     if (isLoading || !isAuthenticated) return;
 
-    const es = new EventSource(`${API_BASE}/events/stream`, {
-      withCredentials: true, // sends auth cookie
-    });
+    let mailTimer: ReturnType<typeof setTimeout> | undefined;
+    let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+    let events: EventSource | undefined;
+    let dropped = false;
 
-    es.addEventListener("gmail.inbox.changed", () => {
-      void utils.gmail.inbox.invalidate();
-      void utils.gmail.message.invalidate();
-    });
+    const refreshMail = () => {
+      clearTimeout(mailTimer);
+      mailTimer = setTimeout(() => void utils.gmail.invalidate(), SETTLE_MS);
+    };
+    const refreshCalendar = () => void utils.calendar.events.invalidate();
 
-    es.addEventListener("calendar.events.changed", () => {
-      void utils.calendar.events.invalidate();
-    });
-
-    es.onerror = () => {
-      // browser auto-reconnects; optional logging
+    const connect = () => {
+      events = new EventSource(`${API_BASE}/events/stream`, { withCredentials: true });
+      events.addEventListener("gmail.inbox.changed", refreshMail);
+      events.addEventListener("calendar.events.changed", refreshCalendar);
+      events.onerror = () => {
+        dropped = true;
+      };
+      events.onopen = () => {
+        // The browser reconnects by itself, but anything sent in between was missed.
+        if (!dropped) return;
+        dropped = false;
+        refreshMail();
+        refreshCalendar();
+      };
     };
 
-    return () => es.close();
+    const onVisibilityChange = () => {
+      clearTimeout(hiddenTimer);
+      if (document.hidden) {
+        hiddenTimer = setTimeout(() => {
+          events?.close();
+          events = undefined;
+          dropped = true;
+        }, HIDDEN_GRACE_MS);
+      } else if (!events) {
+        connect();
+      }
+    };
+
+    if (!document.hidden) connect();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      clearTimeout(mailTimer);
+      clearTimeout(hiddenTimer);
+      events?.close();
+    };
   }, [isAuthenticated, isLoading, utils]);
 }

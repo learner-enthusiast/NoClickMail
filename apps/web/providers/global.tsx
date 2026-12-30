@@ -9,6 +9,7 @@ import { Footer } from "~/components/ui/orion/Footer";
 import { Header } from "~/components/ui/orion/Header";
 import { Toaster } from "~/components/ui/sonner";
 import { TooltipProvider } from "~/components/ui/tooltip";
+import { AppFrame } from "~/components/ui/orion/workspace/AppFrame";
 import { cn } from "~/lib/utils";
 import { SmoothScrollProvider } from "~/providers/smooth-scroll";
 
@@ -27,6 +28,10 @@ const queryClient = new QueryClient({
 function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isRoot = pathname === "/";
+
+  if (/^\/(dashboard|approvals|approval)(\/|$)/.test(pathname)) {
+    return <AppFrame>{children}</AppFrame>;
+  }
 
   const shell = (
     <div className="flex h-svh max-h-svh flex-col overflow-hidden">
@@ -69,7 +74,7 @@ export const GlobalProviders: React.FC<{ children: React.ReactNode }> = ({ child
             <TooltipProvider>
               <AppShell>{children}</AppShell>
             </TooltipProvider>
-            <Toaster />
+            <Toaster position="bottom-center" />
           </AuthProvider>
         </trpc.Provider>
       </NextThemesProvider>

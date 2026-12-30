@@ -99,7 +99,7 @@ export default function PrivacyPolicyPage() {
       <ul>
         <li>Access, correct, or delete personal data we hold about you</li>
         <li>Revoke Google access at any time via your Google Account permissions or Orion settings</li>
-        <li>Disconnect Gmail or Calendar from the Connections menu in Orion</li>
+        <li>Disconnect Gmail or Calendar from your Google Account permissions</li>
         <li>Opt out of non-essential communications (if applicable)</li>
       </ul>
       <p>

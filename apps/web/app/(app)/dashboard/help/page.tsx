@@ -18,7 +18,7 @@ const FEATURES = [
     icon: Inbox,
     title: "Inbox",
     description:
-      "Read incoming mail, open full message bodies, and mark messages as read when you open them. Delete messages to move them to Trash. Use “Show more” to load older mail.",
+      "Read whole conversations, then reply, forward, archive or move them to Trash. Search with / and move between emails with J and K.",
     href: "/dashboard/inbox",
   },
   {
@@ -31,7 +31,7 @@ const FEATURES = [
   {
     icon: DraftingCompass,
     title: "Drafts",
-    description: "See Gmail drafts you've started. Open a draft to continue where you left off.",
+    description: "See drafts saved in Gmail, and open them there to keep writing.",
     href: "/dashboard/drafts",
   },
   {
@@ -52,7 +52,7 @@ const FEATURES = [
     icon: Sparkles,
     title: "Orion Intelligence",
     description:
-      "The assistant panel on the right helps you summarize threads, draft replies, and rewrite text. Type @ to mention someone from your sent-mail contacts, or use the calendar button to create an invite.",
+      "The assistant panel helps you summarize threads, draft replies, and rewrite text. Type @ to mention someone from your sent-mail contacts, or use the calendar button to create an invite.",
     href: "/dashboard/inbox",
   },
 ] as const;
@@ -66,12 +66,12 @@ const STEPS = [
   {
     step: "2",
     title: "Connect Gmail & Calendar",
-    body: "Open the connections menu in the top header (refresh icon) and connect Gmail and Google Calendar. Both are required for mail and scheduling features.",
+    body: "Open Settings and connect Gmail and Google Calendar. Both are required for mail and scheduling features.",
   },
   {
     step: "3",
     title: "Work from the dashboard",
-    body: "Use the sidebar to switch between Inbox, Calendar, Drafts, Sent, and Trash. Orion Intelligence stays open on the right while you work.",
+    body: "Use the sidebar to switch between Inbox, Calendar, Drafts, Sent, and Trash. Press Ctrl J to open Orion beside any page.",
   },
   {
     step: "4",
@@ -83,11 +83,11 @@ const STEPS = [
 const FAQ = [
   {
     q: "Why don't I see any emails?",
-    a: "Make sure Gmail is connected in the header connections menu. If you just connected, give sync a moment — new mail also arrives via live updates in the background.",
+    a: "Make sure Gmail is connected in Settings. If you just connected, give sync a moment — new mail also arrives via live updates in the background.",
   },
   {
     q: "Why is the calendar empty?",
-    a: "Connect Google Calendar from the same connections menu. Events load for the day, week, or month you're viewing.",
+    a: "Connect Google Calendar in Settings. Events load for the day, week, or month you're viewing.",
   },
   {
     q: "How do mentions work in chat?",
@@ -101,7 +101,7 @@ const FAQ = [
 
 export default function HelpPage() {
   return (
-    <div className="mx-auto overflow-y-auto h-[calc(100vh-4rem)] max-w-4xl space-y-10 px-4 py-10 md:px-6">
+    <div className="mx-auto overflow-y-auto h-full max-w-4xl space-y-10 px-4 py-10 md:px-6">
       {/* Hero */}
       <section className="flex flex-col items-center gap-4 text-center">
         <Image src="/orion.png" alt="Orion" width={56} height={56} className="size-14" />
@@ -155,8 +155,8 @@ export default function HelpPage() {
           <CardContent className="flex items-start gap-3 pt-6">
             <RefreshCw className="mt-0.5 size-5 shrink-0 text-primary" />
             <p className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">Connections:</span> use the refresh icon
-              in the top header to connect or check Gmail and Google Calendar status.
+              <span className="font-medium text-foreground">Connections:</span> open Settings to
+              connect Gmail and Google Calendar or check their status.
             </p>
           </CardContent>
         </Card>
@@ -204,7 +204,7 @@ export default function HelpPage() {
       <section className="rounded-xl border border-border bg-secondary/30 px-6 py-8 text-center">
         <p className="text-lg font-semibold text-foreground">Need more help?</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Start in your Inbox and ask Orion Intelligence on the right — it can walk you through
+          Start in your Inbox and select Ask Orion — it can walk you through
           summarizing, drafting, and scheduling.
         </p>
         <Button className="mt-4" variant="outline" asChild>

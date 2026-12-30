@@ -32,11 +32,24 @@ export function pgConnectionConfig(connectionString: string): pg.ClientConfig {
 /** Prefer Neon direct (non-pooler) URL for drizzle-kit / journal migrations. */
 
 export function createPgPool(connectionString = env.DATABASE_URL) {
-  return new pg.Pool({
+  const pool = new pg.Pool({
     ...pgConnectionConfig(connectionString),
     max: isHostedPostgres(connectionString) ? 5 : 10,
+    // Close idle connections quickly so a serverless database can go to sleep.
+    idleTimeoutMillis: 10_000,
+    // Waking a sleeping database takes a moment.
+    connectionTimeoutMillis: 15_000,
   });
+  // A sleeping database drops idle connections. Without a listener that would crash the process;
+  // with one, the pool just opens a new connection for the next query.
+  pool.on("error", (err) => {
+    console.warn("Idle database connection closed:", err.message);
+  });
+  return pool;
 }
+
+/** One pool for the whole process, shared by Drizzle and Corsair. */
+export const pool = createPgPool();
 
 export async function createPgClient(connectionString?: string) {
   const url = connectionString ?? env.DATABASE_URL;

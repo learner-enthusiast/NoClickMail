@@ -1,16 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Sparkles,
-  FileText,
-  PenLine,
-  Repeat,
-  Send,
-  CalendarPlus,
-  Square,
-  Paperclip,
-} from "lucide-react";
+import { ArrowUp, CalendarPlus, Paperclip, Square, X } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
   CHAT_MESSAGES_PAGE_SIZE,
@@ -39,6 +30,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../../tooltip";
 import { createCalendarEvent } from "~/hooks/calendar";
 import { toast } from "sonner";
 import CalendarInviteDialog from "../../calendarinvite";
+import { OrionBelt } from "../workspace/OrionBelt";
+import { type OpenMail, useWorkspace } from "../workspace/WorkspaceProvider";
 import { ThinkingBubble } from "./ThinkingBubble";
 import { ChatErrorBubble, ChatMessageBubble } from "./ChatMessageBubble";
 import type { AgentStreamEventModelType } from "@repo/trpc/client";
@@ -88,15 +81,20 @@ function removeOptimisticFromThread(
   });
 }
 
-const QUICK_ACTIONS = [
-  { label: "Summarize", icon: FileText, prompt: "Summarize the key risks in the selected report." },
-  { label: "Draft", icon: PenLine, prompt: "Draft a concise response to the selected email." },
-  {
-    label: "Rewrite",
-    icon: Repeat,
-    prompt: "Rewrite the selected text to be clearer and more professional.",
-  },
-] as const;
+function quickActions(mail: OpenMail | null): { label: string; prompt: string }[] {
+  if (!mail) {
+    return [
+      { label: "What needs a reply?", prompt: "Which recent emails in my inbox need a reply?" },
+      { label: "What’s on today?", prompt: "What’s on my calendar today?" },
+    ];
+  }
+  const email = `the email “${mail.subject}” from ${mail.from}. (Gmail message ID: ${mail.id})`;
+  return [
+    { label: "Summarize", prompt: `Summarize ${email}` },
+    { label: "Draft a reply", prompt: `Draft a reply to ${email}` },
+    { label: "List action items", prompt: `List the action items in ${email}` },
+  ];
+}
 
 /** Mirror the server's persisted user content so the optimistic bubble dedupes cleanly. */
 function buildDisplayUserContent(text: string, files: AttachedAgentFile[]): string {
@@ -257,9 +255,10 @@ function Transcript({
   return (
     <>
       {!threadId && !pendingUser && !errorMessage && (
-        <div className="rounded-2xl rounded-tl-sm bg-secondary px-4 py-3 text-sm text-foreground">
-          Hello. Ask me to summarize, draft, or rewrite — or anything about your inbox.
-        </div>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Ask about your email or calendar. Orion can find messages, write replies and schedule
+          events, and it checks with you before sending anything.
+        </p>
       )}
       {showInitialLoading && <p className="text-sm text-muted-foreground">Loading conversation…</p>}
       {isFetchingNextPage && (
@@ -323,9 +322,10 @@ function getErrorMessage(e: unknown): string {
 }
 
 export function Chat() {
+  const { setAssistantOpen, openMail, queuedPrompt, clearQueuedPrompt } = useWorkspace();
   const utils = trpc.useUtils();
   const { mutateAsync, reset, status } = runAgent();
-  const { data: threads } = agentThreads();
+  const { data: threads, isPending: threadsPending } = agentThreads();
 
   const [threadId, setThreadId] = useState<string | null>(null);
   const [pendingUser, setPendingUser] = useState<string | null>(null);
@@ -514,6 +514,15 @@ export function Chat() {
     }
   }
 
+  // Send prompts from elsewhere in the app once history has loaded and any answer has finished.
+  useEffect(() => {
+    if (!queuedPrompt || isBusy || threadsPending) return;
+    if (!threadId && threads && threads.length > 0) return;
+    clearQueuedPrompt();
+    void send(queuedPrompt, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queuedPrompt, isBusy, threadsPending, threadId, threads]);
+
   function stopGeneration() {
     agentAbort.abort();
     setStreamingAssistant(null);
@@ -578,7 +587,7 @@ export function Chat() {
   }
 
   return (
-    <aside className="flex h-full min-h-0 w-full flex-col border-l border-border bg-sidebar">
+    <aside className="flex h-full min-h-0 w-full flex-col bg-background">
       <CalendarInviteDialog
         open={inviteOpen}
         onOpenChange={setInviteOpen}
@@ -596,15 +605,19 @@ export function Chat() {
           }
         }}
       />
-      <div className="flex items-center gap-3 border-b border-border px-4 py-4">
-        <div className="flex size-9 items-center justify-center rounded-full bg-accent">
-          <Sparkles className="size-5 text-accent-foreground" />
-        </div>
-        <div className="leading-tight">
-          <p className="text-sm font-bold text-foreground">Orion Intelligence</p>
-          <p className="text-[10px] tracking-[0.15em] text-muted-foreground">ACTIVE ASSISTANT</p>
-        </div>
-      </div>
+      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border pr-2 pl-4">
+        <OrionBelt busy={isBusy} className="size-5" />
+        <h2 className="flex-1 font-semibold tracking-tight">Orion</h2>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Close Orion"
+          title="Close (Ctrl J)"
+          onClick={() => setAssistantOpen(false)}
+        >
+          <X />
+        </Button>
+      </header>
 
       <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         <Transcript
@@ -623,24 +636,24 @@ export function Chat() {
         />
       </div>
 
-      <div className="grid grid-cols-3 gap-2 px-4 pb-2">
-        {QUICK_ACTIONS.map(({ label, icon: Icon, prompt }) => (
-          <button
+      <div className="flex flex-wrap gap-2 px-4 pt-2 pb-3">
+        {quickActions(openMail).map(({ label, prompt }) => (
+          <Button
             key={label}
             type="button"
+            variant="outline"
+            size="sm"
             disabled={isBusy}
-            onClick={() => send(prompt)}
-            className="flex flex-col items-center gap-1.5 rounded-lg border border-border bg-secondary/50 px-2 py-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+            onClick={() => void send(prompt, [])}
           >
-            <Icon className="size-4 text-primary" />
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
-      <form onSubmit={onSubmit} className="border-t border-border p-3">
-        <div className="rounded-xl border border-border bg-background p-2">
-          <div className="relative rounded-xl border border-border bg-background p-2">
+      <form onSubmit={onSubmit} className="px-4 pb-4">
+        <div className="rounded-lg border border-input bg-card p-2 focus-within:ring-2 focus-within:ring-ring">
+          <div className="relative">
             {attachedFiles.length > 0 && (
               <ChatAttachmentPreviews
                 items={toChatAttachmentPreviews(attachedFiles)}
@@ -705,7 +718,8 @@ export function Chat() {
                   send(input);
                 }
               }}
-              placeholder="Ask Orion anything… (type @ to mention a contact)"
+              aria-label="Message Orion"
+              placeholder="Ask Orion, or type @ to mention someone"
               rows={2}
               disabled={isBusy}
               className="w-full resize-none bg-transparent px-2 py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50"
@@ -760,7 +774,6 @@ export function Chat() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-muted-foreground">Orion 2.4 Ultra</span>
               {isBusy ? (
                 <Button
                   type="button"
@@ -777,7 +790,7 @@ export function Chat() {
                   disabled={!input.trim() && attachedFiles.length === 0}
                   aria-label="Send"
                 >
-                  <Send className="size-4" />
+                  <ArrowUp className="size-4" />
                 </Button>
               )}
             </div>

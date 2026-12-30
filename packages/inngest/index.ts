@@ -2,6 +2,7 @@ export { inngest, isInngestEnabled } from "./client";
 
 import type { InngestFunction } from "inngest";
 import { chunkTextAndUpload } from "./functions/chunktextandupload";
+import { renewGoogleWatches } from "./functions/renewGoogleWatches";
 import { uploadImageAndSave } from "./functions/uploadImageandsave";
 
 export {
@@ -31,4 +32,5 @@ export type {
 export const inngestFunctions: InngestFunction.Any[] = [
   chunkTextAndUpload,
   uploadImageAndSave,
+  renewGoogleWatches,
 ];

@@ -1,5 +1,5 @@
 import { createCorsairDatabase } from "corsair/db";
-import { createPgPool } from "@repo/database/pg";
+import { pool } from "@repo/database/pg";
 
-export const pool = createPgPool();
+export { pool };
 export const corsairDatabase = createCorsairDatabase(pool);

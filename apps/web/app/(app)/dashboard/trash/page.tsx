@@ -1,14 +1,12 @@
 "use client";
 
-import { Trash } from "~/components/ui/orion/dashboard/Trash";
+import { MailView } from "~/components/ui/orion/mail/MailView";
 import { RequireConnection } from "~/components/ui/orion/glitches/RequireConnection";
 
 export default function TrashPage() {
   return (
-    <div className="h-full min-h-0 w-full">
-      <RequireConnection require="gmail">
-        <Trash />
-      </RequireConnection>
-    </div>
+    <RequireConnection require="gmail">
+      <MailView title="Trash" folder="trash" source={{ kind: "trash" }} emptyText="Trash is empty." />
+    </RequireConnection>
   );
 }

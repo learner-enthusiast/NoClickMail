@@ -10,6 +10,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
+    "test": "pnpm --filter @repo/api test",
     "inngest:dev": "pnpm --filter @repo/api inngest:dev"
   },
   "devDependencies": {

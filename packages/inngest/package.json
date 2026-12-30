@@ -11,10 +11,11 @@
   "dependencies": {
     "@repo/chat": "workspace:*",
     "@repo/env": "workspace:*",
-    "@repo/filesavemodule": "workspace:*",
     "@repo/file-extractor": "workspace:*",
+    "@repo/filesavemodule": "workspace:*",
     "@repo/logger": "workspace:*",
     "@repo/rag": "workspace:*",
+    "@repo/webhooks": "workspace:*",
     "inngest": "^4.13.0",
     "zod": "^4.3.5"
   }

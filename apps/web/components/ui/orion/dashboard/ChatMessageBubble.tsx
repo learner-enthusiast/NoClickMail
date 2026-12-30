@@ -118,10 +118,10 @@ export function ChatMessageBubble({
   return (
     <div
       className={cn(
-        "group relative max-w-[85%] rounded-2xl px-4 py-3 text-sm",
+        "group relative max-w-[90%] rounded-lg px-4 py-3 text-sm",
         isUser
-          ? "ml-auto rounded-tr-sm bg-primary text-primary-foreground"
-          : "mr-auto rounded-tl-sm bg-secondary text-foreground",
+          ? "ml-auto bg-primary text-primary-foreground"
+          : "mr-auto bg-secondary text-foreground",
       )}
     >
       <div
@@ -185,7 +185,7 @@ export function ChatMessageBubble({
 
 export function ChatErrorBubble({ message }: { message: string }) {
   return (
-    <div className="group relative mr-auto max-w-[85%] rounded-2xl rounded-tl-sm border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+    <div className="group relative mr-auto max-w-[90%] rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
       <div className="absolute top-1.5 right-1.5">
         <CopyButton text={message} className="text-destructive hover:bg-destructive/10" />
       </div>

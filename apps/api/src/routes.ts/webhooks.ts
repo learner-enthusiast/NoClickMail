@@ -2,8 +2,12 @@ import { Router } from "express";
 import { logger } from "@repo/logger";
 import { env as apiEnv } from "../env";
 import db, { eq } from "@repo/database";
-import { calendarWatchChannels, usersTable } from "@repo/database/schema";
-import { verifyPubSubPush, verifyCalendarChannelToken } from "@repo/services";
+import { calendarWatchChannels } from "@repo/database/schema";
+import {
+  findTenantsByGmailAddress,
+  verifyCalendarChannelToken,
+  verifyPubSubPush,
+} from "@repo/services";
 import { sseHub } from "../sse/hub";
 
 export const webhookRouter = Router();
@@ -37,6 +41,10 @@ webhookRouter.post("/corsair", async (req, res) => {
   res.status(204).end();
 
   try {
+    // Mail arrives around the clock. With nobody online there is no one to tell, so leave the
+    // database asleep; the app loads fresh mail when it is opened.
+    if (!sseHub.hasClients()) return;
+
     const body = req.body as PubSubPushBody;
     if (!body?.message?.data) return;
 
@@ -56,21 +64,18 @@ webhookRouter.post("/corsair", async (req, res) => {
       return;
     }
 
-    const [user] = await db
-      .select({ id: usersTable.id })
-      .from(usersTable)
-      .where(eq(usersTable.email, email))
-      .limit(1);
-
-    if (!user) {
+    const tenantIds = await findTenantsByGmailAddress(email);
+    if (tenantIds.length === 0) {
       logger.warn("Gmail push: no user for email", { emailAddress: decoded.emailAddress });
       return;
     }
 
-    sseHub.notify(user.id, {
-      type: "gmail.inbox.changed",
-      historyId: String(decoded.historyId),
-    });
+    for (const tenantId of tenantIds) {
+      sseHub.notify(tenantId, {
+        type: "gmail.inbox.changed",
+        historyId: String(decoded.historyId),
+      });
+    }
   } catch (err) {
     logger.error("Failed to process Gmail push", { err });
   }
@@ -100,25 +105,26 @@ webhookRouter.post("/calendar", async (req, res) => {
     return res.status(200).end();
   }
 
+  // The signed token names the user, so check it before spending a database query.
+  const tenantId = verifyCalendarChannelToken(
+    channelToken,
+    channelId,
+    apiEnv.CORSAIR_WEBHOOK_SECRET,
+  );
+  if (!tenantId) {
+    logger.warn("Calendar push invalid channel token", { channelId });
+    return res.status(200).end();
+  }
+  if (!sseHub.isOnline(tenantId)) return res.status(200).end();
+
   const [watch] = await db
     .select()
     .from(calendarWatchChannels)
     .where(eq(calendarWatchChannels.channelId, channelId))
     .limit(1);
 
-  if (!watch || watch.resourceId !== resourceId) {
+  if (!watch || watch.resourceId !== resourceId || watch.tenantId !== tenantId) {
     logger.warn("Calendar push unknown or stale channel", { channelId, resourceId });
-    return res.status(200).end();
-  }
-
-  const tenantId = verifyCalendarChannelToken(
-    channelToken,
-    channelId,
-    apiEnv.CORSAIR_WEBHOOK_SECRET,
-  );
-
-  if (!tenantId || tenantId !== watch.tenantId) {
-    logger.warn("Calendar push invalid channel token", { channelId });
     return res.status(200).end();
   }
 

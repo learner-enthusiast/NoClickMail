@@ -1,0 +1,147 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { type ComposeDraft, EMPTY_DRAFT } from "~/lib/mail";
+
+export type OpenMail = { id: string; from: string; subject: string };
+
+type WorkspaceValue = {
+  assistantOpen: boolean;
+  setAssistantOpen: (open: boolean) => void;
+  /** A prompt waiting for the assistant panel to send it. */
+  queuedPrompt: string | null;
+  askOrion: (prompt: string) => void;
+  clearQueuedPrompt: () => void;
+
+  /** The email being read, so the assistant can act on it. */
+  openMail: OpenMail | null;
+  setOpenMail: (mail: OpenMail | null) => void;
+
+  draft: ComposeDraft | null;
+  composeOpen: boolean;
+  startDraft: (draft?: ComposeDraft) => void;
+  updateDraft: (changes: Partial<ComposeDraft>) => void;
+  minimizeCompose: () => void;
+  discardDraft: () => void;
+
+  commandOpen: boolean;
+  setCommandOpen: (open: boolean) => void;
+};
+
+const WorkspaceContext = createContext<WorkspaceValue | null>(null);
+const ASSISTANT_KEY = "orion.assistant-open";
+
+export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
+  const [assistantOpen, setAssistantOpenState] = useState(false);
+  const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
+  const [openMail, setOpenMail] = useState<OpenMail | null>(null);
+  const [draft, setDraft] = useState<ComposeDraft | null>(null);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  useEffect(() => {
+    // Only bring the panel back where it sits beside the mail instead of covering it.
+    if (window.innerWidth >= 1280 && localStorage.getItem(ASSISTANT_KEY) === "1") {
+      setAssistantOpenState(true);
+    }
+  }, []);
+
+  const setAssistantOpen = useCallback((open: boolean) => {
+    setAssistantOpenState(open);
+    localStorage.setItem(ASSISTANT_KEY, open ? "1" : "0");
+  }, []);
+
+  const askOrion = useCallback(
+    (prompt: string) => {
+      setQueuedPrompt(prompt);
+      setAssistantOpen(true);
+    },
+    [setAssistantOpen],
+  );
+  const clearQueuedPrompt = useCallback(() => setQueuedPrompt(null), []);
+
+  const startDraft = useCallback(
+    (next?: ComposeDraft) => {
+      setComposeOpen(true);
+      if (draft && next) {
+        toast.message("You already have an email in progress", {
+          description: "Send or discard it before starting another.",
+        });
+        return;
+      }
+      if (!draft) setDraft(next ?? EMPTY_DRAFT);
+    },
+    [draft],
+  );
+  const updateDraft = useCallback(
+    (changes: Partial<ComposeDraft>) =>
+      setDraft((current) => (current ? { ...current, ...changes } : current)),
+    [],
+  );
+  const minimizeCompose = useCallback(() => setComposeOpen(false), []);
+  const discardDraft = useCallback(() => {
+    setDraft(null);
+    setComposeOpen(false);
+  }, []);
+
+  const hasText = Boolean(draft && (draft.to || draft.subject || draft.body.trim()));
+  useEffect(() => {
+    if (!hasText) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasText]);
+
+  const value = useMemo(
+    () => ({
+      assistantOpen,
+      setAssistantOpen,
+      queuedPrompt,
+      askOrion,
+      clearQueuedPrompt,
+      openMail,
+      setOpenMail,
+      draft,
+      composeOpen,
+      startDraft,
+      updateDraft,
+      minimizeCompose,
+      discardDraft,
+      commandOpen,
+      setCommandOpen,
+    }),
+    [
+      assistantOpen,
+      setAssistantOpen,
+      queuedPrompt,
+      askOrion,
+      clearQueuedPrompt,
+      openMail,
+      draft,
+      composeOpen,
+      startDraft,
+      updateDraft,
+      minimizeCompose,
+      discardDraft,
+      commandOpen,
+    ],
+  );
+
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+}
+
+export function useWorkspace() {
+  const context = useContext(WorkspaceContext);
+  if (!context) throw new Error("useWorkspace must be used within WorkspaceProvider");
+  return context;
+}
+
+/** True when a key press belongs to a text field or an open dialog, not to a page shortcut. */
+export function isTypingTarget(event: KeyboardEvent): boolean {
+  const target = event.target as HTMLElement | null;
+  return Boolean(
+    target?.closest("input, textarea, select, [contenteditable=true], [role=dialog]") ||
+      document.querySelector("[role=dialog][data-state=open]"),
+  );
+}

@@ -8,7 +8,8 @@
     "build": "tsup",
     "lint": "eslint src/*",
     "corsair:setup": "dotenv -e ../../.env -- tsx ./src/scripts/corsair-setup.ts",
-    "inngest:dev": "npx inngest-cli@latest dev -u http://localhost:8000/api/inngest"
+    "inngest:dev": "npx inngest-cli@latest dev -u http://localhost:8000/api/inngest",
+    "test": "node --import tsx --test \"test/*.test.ts\""
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
@@ -26,9 +27,13 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@corsair-dev/facebook": "^0.1.1",
     "@corsair-dev/gmail": "^0.1.4",
     "@corsair-dev/googlecalendar": "^0.1.4",
+    "@corsair-dev/instagram": "^0.1.1",
     "@corsair-dev/mcp": "^0.1.22",
+    "@corsair-dev/twitter": "^0.1.4",
+    "@corsair-dev/youtube": "^0.1.4",
     "@openai/agents": "^0.11.6",
     "@repo/database": "workspace:*",
     "@repo/inngest": "workspace:*",
@@ -39,7 +44,7 @@
     "@trpc/server": "^11.8.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
-    "corsair": "^0.1.76",
+    "corsair": "0.1.77",
     "express": "^5.2.1",
     "express-rate-limit": "^8.5.2",
     "helmet": "^8.2.0",

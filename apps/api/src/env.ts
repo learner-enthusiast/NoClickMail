@@ -23,6 +23,8 @@ function parseCorsOrigins(value: string | undefined, fallback: string): string[]
 }
 const envSchema = z.object({
   PORT: z.string().optional(),
+  /** Proxies in front of the API, so rate limits see the visitor's IP: 1 for Heroku or a tunnel, 2 for Cloudflare in front of Heroku */
+  TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(1),
   NODE_ENV: z.enum(["development", "production", "prod"]).default("development"),
   BASE_URL: z.string().default("http://localhost:8000"),
   CORS_ORIGIN: z.string().optional(),

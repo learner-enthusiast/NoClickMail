@@ -41,6 +41,11 @@ const envSchema = z.object({
   INNGEST_DEV: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()),
   INNGEST_EVENT_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   INNGEST_SIGNING_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /** Google push notifications: Pub/Sub topic for Gmail, public HTTPS base + secret for webhooks */
+  GMAIL_PUBSUB_TOPIC_ID: z.preprocess(emptyToUndefined, z.string().optional()),
+  BASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+  CORSAIR_WEBHOOK_BASE: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  CORSAIR_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().min(16).optional()),
   /** Shared cookie domain for web + API subdomains (e.g. .arnabsamanta.in). Auto-derived from CLIENT_URL when unset. */
   COOKIE_DOMAIN: z.preprocess(emptyToUndefined, z.string().min(2).optional()),
 });
@@ -53,6 +58,9 @@ function createEnv(env: NodeJS.ProcessEnv) {
   return {
     ...data,
     CLIENT_URL: clientUrl,
+    CORSAIR_WEBHOOK_BASE: normalizeEnvUrl(
+      data.CORSAIR_WEBHOOK_BASE ?? data.BASE_URL ?? "http://localhost:8000",
+    ),
     CORSAIR_GMAIL_REDIRECT_URI: data.CORSAIR_GMAIL_REDIRECT_URI ?? `${clientUrl}/dashboard/inbox`,
     CORSAIR_CALENDAR_REDIRECT_URI:
       data.CORSAIR_CALENDAR_REDIRECT_URI ?? `${clientUrl}/dashboard/calendar`,

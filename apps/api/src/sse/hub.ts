@@ -35,6 +35,15 @@ class SseHub {
     });
   }
 
+  /** Is anyone at all looking at the app right now? */
+  hasClients(): boolean {
+    return this.clients.size > 0;
+  }
+
+  isOnline(userId: string): boolean {
+    return this.clients.has(userId);
+  }
+
   notify(userId: string, event: RealtimeEvent) {
     const set = this.clients.get(userId);
     if (!set) return; // user not online — fine

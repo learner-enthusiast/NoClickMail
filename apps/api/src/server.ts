@@ -19,6 +19,7 @@ import { serve } from "inngest/express";
 import { inngest, inngestFunctions, isInngestEnabled } from "@repo/inngest";
 
 export const app = express();
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
 const openApiDocument = generateOpenApiDocument(serverRouter, {
   title: "Orion API",
   version: "1.0.0",

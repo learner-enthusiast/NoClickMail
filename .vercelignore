@@ -1,0 +1,14 @@
+# Never upload secrets or build output.
+.env*
+**/.env*
+prod.env
+*.pem
+.git
+.github
+.vscode
+.turbo
+.vercel
+node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo

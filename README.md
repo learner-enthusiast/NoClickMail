@@ -134,13 +134,13 @@ pnpm db:migrate
 
 ### 5. Corsair setup (required once per database)
 
-Creates `corsair_integrations` rows and stores encrypted Google OAuth credentials for Gmail and Calendar plugins:
+Creates `corsair_integrations` rows and stores encrypted OAuth credentials for Corsair plugins (Gmail, Calendar, YouTube, Facebook, Instagram, X/Twitter). See [Corsair plugins](https://docs.corsair.dev/guides/plugins).
 
 ```bash
 pnpm --filter @repo/api corsair:setup
 ```
 
-You should see `✓ gmail` and `✓ googlecalendar` in the output.
+You should see `✓ gmail`, `✓ googlecalendar`, and `✓ youtube` when `GOOGLE_OAUTH_*` is set; social plugins need `FACEBOOK_OAUTH_*` / `TWITTER_OAUTH_*` in `.env` (see `.env.example`).
 
 ### 6. Start dev servers
 
@@ -444,9 +444,8 @@ CORSAIR_WEBHOOK_BASE=https://orionserver.example.com
 
 ## Home-server deployment
 
-Self-hosted Docker stack on a home server. GitHub Actions builds images, transfers them over SSH (Cloudflare Access), and runs `docker compose`.
-
-**Workflow:** `.github/workflows/homeserver-deploy.yml`
+> **Retired.** The GitHub Actions workflow that deployed this has been removed. The frontend now deploys from `main`
+> through Vercel and the backend through Heroku (see below). This section is kept as a reference for self-hosting.
 
 ### Home-server architecture
 
@@ -535,8 +534,6 @@ Secrets live in **GitHub repository secrets**. The workflow generates `.env` on 
 | `MEM0_*`, `INNGEST_*`, `OPENAI_*` | RAG pipeline |
 | `CORSAIR_*`, `GMAIL_PUBSUB_TOPIC_ID` | Gmail/Calendar |
 | `EXTERNAL_PORT` | Host port Docker binds (e.g. `8080`) — tunnel targets `http://127.0.0.1:EXTERNAL_PORT` |
-
-Full secret list is documented in the workflow header (`.github/workflows/homeserver-deploy.yml`).
 
 ### One-time server setup
 
@@ -648,3 +645,23 @@ docker compose -f docker-compose.deploy.yml --env-file .env up -d
 ## License
 
 Private — All rights reserved.
+
+## Deploy the frontend to Vercel
+
+Every push to `main` deploys the `orion-web` project (root directory `apps/web`). It needs two variables:
+`NEXT_PUBLIC_API_URL` (`https://<api-host>/trpc`, fixed at build time) and `API_INTERNAL_URL` (`https://<api-host>`).
+
+The backend does not deploy on push. Release it with the script below, before the frontend if both changed.
+
+## Deploy the backend to Heroku
+
+```bash
+bash deploy/heroku.sh <app-name>
+```
+
+This builds the image locally, runs the migrations and Corsair setup, then releases the API. Config vars come from
+`.env.prod`, except `PORT`, which Heroku sets itself.
+
+The API is built to let a serverless Postgres such as Neon sleep: starting up runs no queries, idle connections close
+after 10 seconds, and Google notifications are ignored while nobody has the app open. The daily job that renews Google
+push subscriptions is the only thing that wakes the database without a user.

@@ -1,20 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  AlertCircle,
-  Ban,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Loader2,
-  RotateCcw,
-  ShieldAlert,
-  Hourglass,
-} from "lucide-react";
+import { Calendar, Loader2, Mail, RotateCcw } from "lucide-react";
 import { Button } from "~/components/ui/button";
+import { Skeleton } from "~/components/ui/skeleton";
+import { formatListDate } from "~/lib/mail";
 import { cn } from "~/lib/utils";
 import {
   corsairCompletedApprovals,
@@ -33,28 +24,21 @@ type ApprovalStatusTab = "pending" | "completed" | "rejected" | "expired" | "fai
 
 type ApprovalItem = RouterOutputs["corsairApprovals"]["listCompleted"]["items"][number];
 
-const STATUS_TABS: {
-  id: ApprovalStatusTab;
-  label: string;
-  icon: typeof CheckCircle2;
-}[] = [
-  { id: "pending", label: "Pending", icon: Hourglass },
-  { id: "completed", label: "Completed", icon: CheckCircle2 },
-  { id: "rejected", label: "Rejected", icon: Ban },
-  { id: "expired", label: "Expired", icon: Clock },
-  { id: "failed", label: "Failed", icon: AlertCircle },
+const STATUS_TABS: { id: ApprovalStatusTab; label: string }[] = [
+  { id: "pending", label: "Waiting for you" },
+  { id: "completed", label: "Done" },
+  { id: "rejected", label: "Rejected" },
+  { id: "expired", label: "Expired" },
+  { id: "failed", label: "Failed" },
 ];
 
-const RISK_STYLES = {
-  low: "text-emerald-600",
-  medium: "text-amber-600",
-  high: "text-destructive",
-} as const;
-
-function formatWhen(iso: string | null | undefined) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString();
-}
+const EMPTY_TEXT: Record<ApprovalStatusTab, string> = {
+  pending: "Nothing is waiting for you.",
+  completed: "Actions you approve will be listed here.",
+  rejected: "You haven’t rejected anything.",
+  expired: "Nothing has expired.",
+  failed: "Nothing has failed.",
+};
 
 function useApprovalsForStatus(status: ApprovalStatusTab, page: number) {
   const input = { page, pageSize: PAGE_SIZE };
@@ -80,96 +64,55 @@ function useApprovalsForStatus(status: ApprovalStatusTab, page: number) {
   }, [status, pending, completed, rejected, expired, failed]);
 }
 
-function FailedApprovalRow({ approval }: { approval: ApprovalItem }) {
-  const { runRetry, isRetrying } = useApprovalRetry(approval.id);
-
-  async function handleRetry(e: MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    try {
-      await runRetry();
-    } catch {
-      // toast handled in hook
-    }
-  }
-
+function RetryButton({ approvalId }: { approvalId: string }) {
+  const { runRetry, isRetrying } = useApprovalRetry(approvalId);
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <Link
-        href={`/approval/${approval.id}`}
-        className="group block transition-colors hover:opacity-90"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="text-label-md text-foreground group-hover:text-primary">{approval.title}</p>
-            <p className="line-clamp-2 text-body-sm text-muted-foreground">{approval.description}</p>
-          </div>
-          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-ai-accent opacity-70" />
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-label-sm text-muted-foreground">
-          <span className="rounded-full bg-secondary px-2 py-0.5 uppercase tracking-wide">
-            {approval.service.replace("_", " ")}
-          </span>
-          <span className="rounded-full bg-secondary px-2 py-0.5">{approval.action}</span>
-          <span
-            className={cn(
-              "rounded-full bg-secondary px-2 py-0.5 capitalize",
-              RISK_STYLES[approval.riskLevel],
-            )}
-          >
-            {approval.riskLevel} risk
-          </span>
-          <span className="ml-auto text-body-sm">{formatWhen(approval.updatedAt)}</span>
-        </div>
-
-        {approval.error && (
-          <p className="mt-2 line-clamp-2 text-body-sm text-destructive">{approval.error}</p>
-        )}
-      </Link>
-
-      <div className="mt-3 flex gap-2 border-t border-border pt-3">
-        <Button type="button" size="sm" variant="outline" disabled={isRetrying} onClick={handleRetry}>
-          {isRetrying ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
-          Retry
-        </Button>
-        <Button type="button" size="sm" variant="ghost" asChild>
-          <Link href={`/approval/${approval.id}`}>View details</Link>
-        </Button>
-      </div>
-    </div>
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      disabled={isRetrying}
+      // The hook already shows the error.
+      onClick={() => void runRetry().catch(() => undefined)}
+    >
+      {isRetrying ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+      Retry
+    </Button>
   );
 }
 
-function ApprovalRow({ approval }: { approval: ApprovalItem }) {
+function ApprovalRow({ approval, canRetry }: { approval: ApprovalItem; canRetry: boolean }) {
+  const Icon = approval.service === "google_calendar" ? Calendar : Mail;
   return (
-    <Link
-      href={`/approval/${approval.id}`}
-      className="group block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-secondary/40"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-label-md text-foreground group-hover:text-primary">{approval.title}</p>
-          <p className="line-clamp-2 text-body-sm text-muted-foreground">{approval.description}</p>
+    <li className="relative flex gap-4 py-4 hover:bg-secondary/50 sm:px-3">
+      <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-4">
+          <Link
+            href={`/approval/${approval.id}`}
+            // Stretch over the row so all of it is clickable.
+            className="truncate text-sm font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            {approval.title}
+          </Link>
+          <time className="shrink-0 text-xs text-muted-foreground">
+            {formatListDate(approval.updatedAt)}
+          </time>
         </div>
-        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-ai-accent opacity-70" />
+        <p className="line-clamp-2 text-sm text-muted-foreground">{approval.description}</p>
+        {approval.riskLevel === "high" && (
+          <p className="mt-1 text-sm text-destructive">High risk, check it carefully</p>
+        )}
+        {approval.error && (
+          <p className="mt-1 line-clamp-2 text-sm text-destructive">{approval.error}</p>
+        )}
+        {canRetry && (
+          <div className="relative z-10 mt-3 w-fit">
+            <RetryButton approvalId={approval.id} />
+          </div>
+        )}
       </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-label-sm text-muted-foreground">
-        <span className="rounded-full bg-secondary px-2 py-0.5 uppercase tracking-wide">
-          {approval.service.replace("_", " ")}
-        </span>
-        <span className="rounded-full bg-secondary px-2 py-0.5">{approval.action}</span>
-        <span className={cn("rounded-full bg-secondary px-2 py-0.5 capitalize", RISK_STYLES[approval.riskLevel])}>
-          {approval.riskLevel} risk
-        </span>
-        <span className="ml-auto text-body-sm">{formatWhen(approval.updatedAt)}</span>
-      </div>
-
-      {approval.error && (
-        <p className="mt-2 line-clamp-2 text-body-sm text-destructive">{approval.error}</p>
-      )}
-    </Link>
+    </li>
   );
 }
 
@@ -178,7 +121,7 @@ export function ApprovalsList() {
   const [status, setStatus] = useState<ApprovalStatusTab>("pending");
   const [page, setPage] = useState(1);
 
-  const { data, isPending, isError, error, isFetching } = useApprovalsForStatus(status, page);
+  const { data, isError, error } = useApprovalsForStatus(status, page);
 
   useEffect(() => {
     void utils.corsairApprovals.listPending.invalidate();
@@ -194,106 +137,81 @@ export function ApprovalsList() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-4rem)] max-w-4xl flex-col px-4 py-8 md:px-6">
-      <div className="shrink-0 space-y-2">
-        <h1 className="text-headline-sm text-foreground">Approval history</h1>
-        <p className="text-body-md text-muted-foreground">
-          Review Corsair approval events awaiting action or already resolved. Open any item for
-          full details.
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-3xl px-4 py-8 lg:px-8">
+        <h1 className="text-xl font-semibold tracking-tight">Approvals</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Orion asks here before it sends an email or changes your calendar.
         </p>
-      </div>
 
-      <div className="mt-6 flex shrink-0 flex-wrap gap-2">
-        {STATUS_TABS.map(({ id, label, icon: Icon }) => (
-          <Button
-            key={id}
-            type="button"
-            size="sm"
-            variant={status === id ? "default" : "outline"}
-            onClick={() => selectStatus(id)}
-            className="gap-1.5"
-          >
-            <Icon className="size-4" />
-            {label}
-          </Button>
-        ))}
-      </div>
+        <div
+          role="group"
+          aria-label="Filter approvals"
+          className="mt-5 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]"
+        >
+          {STATUS_TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={status === id}
+              onClick={() => selectStatus(id)}
+              className={cn(
+                "h-9 shrink-0 cursor-pointer border-b-2 px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                status === id
+                  ? "border-primary font-medium"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-      <div className="mt-6 min-h-0 flex-1 overflow-y-auto">
-        {isPending && !data && (
-          <div className="flex items-center justify-center py-16 text-muted-foreground">
-            <Loader2 className="mr-2 size-5 animate-spin" />
-            <span className="text-body-md">Loading approvals…</span>
+        {isError ? (
+          <p role="alert" className="py-6 text-sm text-destructive">
+            Approvals didn’t load. {error?.message}
+          </p>
+        ) : !data ? (
+          <div aria-label="Loading approvals" className="space-y-3 py-4">
+            <Skeleton className="h-14" />
+            <Skeleton className="h-14" />
           </div>
-        )}
-
-        {isFetching && data && (
-          <div className="mb-3 flex items-center gap-2 text-body-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Refreshing…
-          </div>
-        )}
-
-        {isError && (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-body-md text-destructive">
-            {error?.message ?? "Failed to load approvals."}
-          </div>
-        )}
-
-        {!isPending && !isError && data?.items.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
-            <p className="text-label-md text-foreground">No {status} approvals</p>
-            <p className="mt-1 text-body-sm text-muted-foreground">
-              Approvals from Orion chat will appear here once they reach this status.
-            </p>
-          </div>
-        )}
-
-        {!isPending && !isError && data && data.items.length > 0 && (
-          <ul className="space-y-3 pb-4">
+        ) : data.items.length === 0 ? (
+          <p className="py-6 text-sm text-muted-foreground">{EMPTY_TEXT[status]}</p>
+        ) : (
+          <ul className="divide-y divide-border">
             {data.items.map((approval) => (
-              <li key={approval.id}>
-                {status === "failed" ? (
-                  <FailedApprovalRow approval={approval} />
-                ) : (
-                  <ApprovalRow approval={approval} />
-                )}
-              </li>
+              <ApprovalRow key={approval.id} approval={approval} canRetry={status === "failed"} />
             ))}
           </ul>
         )}
-      </div>
 
-      {data && data.pagination.totalPages > 0 && (
-        <div className="mt-4 flex shrink-0 items-center justify-between border-t border-border pt-4">
-          <p className="text-body-sm text-muted-foreground">
-            Page {data.pagination.page} of {data.pagination.totalPages} · {data.pagination.totalCount}{" "}
-            total
-          </p>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!data.pagination.hasPreviousPage}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="size-4" />
-              Previous
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!data.pagination.hasNextPage}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-              <ChevronRight className="size-4" />
-            </Button>
+        {data && data.pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-border pt-4">
+            <p className="text-sm text-muted-foreground">
+              Page {data.pagination.page} of {data.pagination.totalPages}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!data.pagination.hasPreviousPage}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!data.pagination.hasNextPage}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

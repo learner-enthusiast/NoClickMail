@@ -4,15 +4,11 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
-import { Calendar, Check, Mail, RefreshCw } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { useAuth } from "~/components/ui/orion/authProvider";
 import { ThemeToggle } from "~/components/ui/orion/ThemeToggle";
 import { cn } from "~/lib/utils";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@radix-ui/react-hover-card";
-import { connectionStatus } from "~/hooks/connections";
-import { env } from "~/env";
 import { OrionLogo } from "./OrionLogo";
 
 const ALL_NAV_ITEMS = [
@@ -26,121 +22,14 @@ const isProd = process.env.NODE_ENV === "production";
 const NAV_ITEMS = ALL_NAV_ITEMS.filter(
   (item) => !(isProd && item.href === "/chat"),
 );
-const API_BASE = (env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/trpc").replace(
-  /\/trpc\/?$/,
-  "",
-);
-
 const DASHBOARD_ITEMS = [
-  {
-    label: "How it works",
-    href: "#how-it-works",
-  },
-  { label: "Workflows", href: "#workflows" },
-  { label: "Integrations", href: "#integrations" },
-  { label: "Agent", href: "#agent" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Try it", href: "#try-it" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Features", href: "#features" },
+  { label: "Questions", href: "#faq" },
   { label: "Pricing", href: "#pricing" },
-  { label: "Contact", href: "#contact" },
 ] as const;
 
-const CONNECTION_ITEMS = [
-  { id: "gmail", label: "Gmail", icon: Mail },
-  { id: "googlecalendar", label: "Google Calendar", icon: Calendar },
-] as const;
-
-function ConnectionStatusAction({
-  isPending,
-  connected,
-  onConnect,
-}: {
-  isPending: boolean;
-  connected: boolean;
-  onConnect: () => void;
-}) {
-  if (isPending) {
-    return <span className="text-xs text-muted-foreground">Checking…</span>;
-  }
-
-  if (connected) {
-    return (
-      <span className="flex items-center gap-1 rounded-full bg-chart-5/10 px-2 py-1 text-xs font-medium text-chart-5">
-        <Check className="size-3" />
-        Connected
-      </span>
-    );
-  }
-
-  return (
-    <Button
-      size="sm"
-      variant="outline"
-      className="h-7 rounded-full px-3 text-xs"
-      onClick={onConnect}
-    >
-      Connect
-    </Button>
-  );
-}
-
-function ConnectionsDropdown() {
-  const { data, isPending } = connectionStatus();
-
-  function connect(plugin: string) {
-    window.location.href = `${API_BASE}/connect/${plugin}`;
-  }
-
-  return (
-    <HoverCard openDelay={100} closeDelay={150}>
-      <HoverCardTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-muted-foreground hover:text-foreground"
-          aria-label="Connection status"
-        >
-          <RefreshCw className="size-5" />
-        </Button>
-      </HoverCardTrigger>
-
-      <HoverCardContent
-        align="end"
-        className="w-80 p-0 overflow-hidden bg-popover border border-border shadow-md"
-      >
-        <div className="border-b border-border px-4 py-3">
-          <p className="text-sm font-semibold text-foreground">Connections</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Manage which accounts are linked</p>
-        </div>
-
-        <div className="p-2">
-          {CONNECTION_ITEMS.map(({ id, label, icon: Icon }) => {
-            const connected = data?.[id] ?? false;
-
-            return (
-              <div
-                key={id}
-                className="flex items-center justify-between gap-3 rounded-md px-2 py-2 transition-colors hover:bg-muted/60"
-              >
-                <span className="flex items-center gap-2.5 text-sm text-foreground">
-                  <span className="flex size-7 items-center justify-center rounded-md bg-muted">
-                    <Icon className="size-3.5 text-muted-foreground" />
-                  </span>
-                  {label}
-                </span>
-
-                <ConnectionStatusAction
-                  isPending={isPending}
-                  connected={connected}
-                  onConnect={() => connect(id)}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </HoverCardContent>
-    </HoverCard>
-  );
-}
 function NavLink({ href, label }: { href: string; label: string }) {
   const pathname = usePathname();
   const isHash = href.startsWith("#");
@@ -221,7 +110,7 @@ export function Header() {
   const isRoot = pathname === "/";
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background">
-      <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         {/* Left — logo + brand */}
         <Link href="/" className="flex items-center gap-2.5">
           <OrionLogo width={64} height={64} className="text-primary" />
@@ -244,7 +133,6 @@ export function Header() {
         <div className="flex items-center gap-1">
           {!isLoading && isAuthenticated ? (
             <>
-              <ConnectionsDropdown />
               <Avatar className="ml-1 size-9">
                 {user?.profileImageUrl ? (
                   <AvatarImage src={user.profileImageUrl} alt={user.fullName} />
@@ -257,7 +145,7 @@ export function Header() {
           ) : (
             !isLoading && (
               <Button asChild size="sm">
-                <Link href="/api-auth/login">Login</Link>
+                <Link href="/api-auth/login">Sign in</Link>
               </Button>
             )
           )}

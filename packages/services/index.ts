@@ -23,7 +23,7 @@ export {
   pool,
   withCorsairTenant,
 } from "@repo/corsair";
-export type { OAuthIntegrationName } from "@repo/corsair";
+export type { CorsairConnectionStatus, OAuthIntegrationName } from "@repo/corsair";
 
 export { default as UserService } from "@repo/user";
 export { default as GmailService } from "@repo/gmail";
@@ -72,6 +72,12 @@ export {
   buildCalendarChannelToken,
   verifyCalendarChannelToken,
 } from "@repo/webhooks/calendar-channeel";
+
+export {
+  findTenantsByGmailAddress,
+  registerCalendarWatch,
+  registerGmailWatch,
+} from "@repo/webhooks/google-watches";
 
 export { inngest, isInngestEnabled } from "@repo/inngest";
 export {

@@ -42,16 +42,37 @@ export type GetMessageInputModelType = z.infer<typeof getMessageInputModel>;
 export const gmailMessageDetailModel = gmailMessageSummaryModel.extend({
   to: z.string().nullable(),
   cc: z.string().nullable(),
+  replyTo: z.string().nullable(),
+  /** RFC 5322 headers a reply needs so mail clients keep it in the same conversation */
+  messageIdHeader: z.string().nullable(),
+  references: z.string().nullable(),
+  attachmentNames: z.array(z.string()),
   bodyText: z.string().nullable(),
   bodyHtml: z.string().nullable(),
 });
 export type GmailMessageDetailType = z.infer<typeof gmailMessageDetailModel>;
+
+/** GET /gmail/thread */
+export const getThreadInputModel = z.object({
+  id: z.string().describe("Gmail thread id"),
+  includeTrash: z.boolean().default(false).describe("Include messages that are in Trash"),
+});
+export type GetThreadInputModelType = z.infer<typeof getThreadInputModel>;
+export const gmailThreadModel = z.object({
+  id: z.string(),
+  messages: z.array(gmailMessageDetailModel),
+});
+export type GmailThreadType = z.infer<typeof gmailThreadModel>;
 
 /** POST /gmail/send — OpenAPI-safe (attachments use the approval flow, not this route). */
 export const sendMessageInputModel = z.object({
   to: z.string().describe("Recipient email"),
   subject: z.string().describe("Subject line"),
   body: z.string().describe("Plain-text body"),
+  cc: z.string().optional().describe("Cc recipients, comma separated"),
+  threadId: z.string().optional().describe("Gmail thread id when replying"),
+  inReplyTo: z.string().optional().describe("Message-ID header of the message being replied to"),
+  references: z.string().optional().describe("References header for the reply"),
 });
 export type SendMessageInputModelType = z.infer<typeof sendMessageInputModel>;
 
@@ -160,6 +181,13 @@ export type MarkMessageReadInputModelType = z.infer<typeof markMessageReadInputM
 
 export const markMessageReadOutputModel = gmailSuccessOutputModel;
 export type MarkMessageReadOutputModelType = z.infer<typeof markMessageReadOutputModel>;
+/** PATCH /gmail/message/archive */
+export const archiveMessageInputModel = z.object({
+  id: z.string().describe("Gmail message id"),
+  archived: z.boolean().default(true).describe("true = archive, false = move back to inbox"),
+});
+export type ArchiveMessageInputModelType = z.infer<typeof archiveMessageInputModel>;
+
 /** PATCH /gmail/message/restore */
 export const restoreMessageInputModel = z.object({
   id: z.string().describe("Gmail message id"),

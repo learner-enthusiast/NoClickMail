@@ -27,11 +27,14 @@ import { useApprovalRetry } from "~/hooks/corsair-approvals.ts/use-approval-exec
 import { trpc } from "~/trpc/client";
 import { toast } from "sonner";
 
-const RISK_STYLES = {
-  low: "text-emerald-600",
-  medium: "text-amber-600",
-  high: "text-destructive",
-} as const;
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Waiting for you",
+  executing: "Running",
+  completed: "Done",
+  rejected: "Rejected",
+  expired: "Expired",
+  failed: "Failed",
+};
 
 function getErrorMessage(e: unknown): string {
   if (e && typeof e === "object" && "message" in e && typeof e.message === "string") {
@@ -41,7 +44,7 @@ function getErrorMessage(e: unknown): string {
 }
 
 const composeInputClassName =
-  "rounded-none border-0 border-b border-border bg-transparent px-0 shadow-none focus-visible:ring-0";
+  "rounded-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0";
 
 const composeTextareaClassName =
   "min-h-[280px] max-h-[min(60vh,720px)] w-full resize-y overflow-y-auto rounded-none border-0 bg-transparent px-0 py-3 text-sm leading-relaxed shadow-none focus-visible:outline-none focus-visible:ring-0";
@@ -124,7 +127,7 @@ export function ApprovalDetail({ approvalId }: { approvalId: string }) {
       await utils.agent.threadMessages.invalidate({ threadId });
       await utils.agent.listThreads.invalidate();
     }
-    toast.success("Action completed");
+    toast.success(current && isEmailApproval(current) ? "Email sent" : "Done");
   }
 
   async function handleApprove() {
@@ -184,7 +187,7 @@ export function ApprovalDetail({ approvalId }: { approvalId: string }) {
   }
 
   if (isPending) {
-    return <p className="text-sm text-muted-foreground">Loading approval…</p>;
+    return <p className="text-sm text-muted-foreground">Loading</p>;
   }
 
   if (error || !current) {
@@ -193,9 +196,9 @@ export function ApprovalDetail({ approvalId }: { approvalId: string }) {
         <CardContent className="pt-6">
           <p className="text-destructive">Approval not found or you do not have access.</p>
           <Button className="mt-4" variant="outline" asChild>
-            <Link href="/dashboard/inbox">
+            <Link href="/approvals">
               <ArrowLeft className="size-4" />
-              Back to dashboard
+              Approvals
             </Link>
           </Button>
         </CardContent>
@@ -252,35 +255,26 @@ export function ApprovalDetail({ approvalId }: { approvalId: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 pb-8">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/dashboard/inbox">
+      <div>
+        <Button variant="ghost" size="sm" className="-ml-2.5 text-muted-foreground" asChild>
+          <Link href="/approvals">
             <ArrowLeft className="size-4" />
-            Back
+            Approvals
           </Link>
         </Button>
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-balance">{current.title}</h1>
+          <span className="text-sm text-muted-foreground">
+            {STATUS_LABELS[current.status] ?? current.status}
+          </span>
+        </div>
+        {!showEmailCompose && current.description && (
+          <p className="mt-2 max-w-[75ch] text-sm whitespace-pre-wrap">{current.description}</p>
+        )}
+        {current.riskLevel === "high" && (
+          <p className="mt-2 text-sm text-destructive">High risk, check it carefully</p>
+        )}
       </div>
-
-      <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">Service</dt>
-          <dd className="font-medium capitalize">{current.service.replace("_", " ")}</dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">Action</dt>
-          <dd className="font-medium">{current.action}</dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">Status</dt>
-          <dd className="font-medium capitalize">{current.status}</dd>
-        </div>
-        <div>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">Risk</dt>
-          <dd className={cn("font-medium capitalize", RISK_STYLES[current.riskLevel])}>
-            {current.riskLevel}
-          </dd>
-        </div>
-      </dl>
 
       {current.error && (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3">
@@ -407,22 +401,16 @@ export function ApprovalDetail({ approvalId }: { approvalId: string }) {
             )}
           </CardContent>
         </Card>
-      ) : (
-        <Card>
-          <CardContent className="py-6 text-sm text-muted-foreground">
-            Review the action details above, then approve or reject.
-          </CardContent>
-        </Card>
-      )}
+      ) : null}
 
       {current.status === "completed" && (
-        <p className="text-sm text-emerald-600">This action completed successfully.</p>
+        <p className="text-sm text-chart-5">{showEmailCompose ? "Email sent" : "Done"}</p>
       )}
 
       {isExecuting && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
-          {showEmailCompose ? "Sending email…" : "Running action…"}
+          {showEmailCompose ? "Sending" : "Running"}
         </div>
       )}
 

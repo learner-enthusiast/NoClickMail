@@ -1,11 +1,7 @@
 import "dotenv/config";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { env } from "./env";
-import { sql } from "drizzle-orm";
+import { pool } from "./pg";
 
-export const db = drizzle(env.DATABASE_URL);
+export const db = drizzle(pool);
 export * from "drizzle-orm";
 export default db;
-export async function checkDatabaseConnection() {
-  await db.execute(sql`select 1`);
-}

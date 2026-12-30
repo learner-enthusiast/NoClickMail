@@ -55,7 +55,7 @@ export default function TermsOfServicePage() {
       <p>
         Orion connects to Google services via OAuth. You authorize us to access the scopes you
         approve during connection. You can revoke access at any time through Google Account settings
-        or Orion&apos;s Connections menu. We are not responsible for Google&apos;s availability,
+        or Orion&apos;s Settings. We are not responsible for Google&apos;s availability,
         policies, or changes to their APIs.
       </p>
 
