@@ -58,7 +58,7 @@ export function AccountSwitcher() {
           })}
           <button type="button" className={cn(ROW, "h-10")} onClick={() => connectProvider("gmail", "new")}>
             <Plus className="size-4 shrink-0 text-muted-foreground" />
-            Add a Google account
+            Add account
           </button>
         </div>
       )}

@@ -131,7 +131,7 @@ const FAQ = [
   },
   {
     q: "Can I add another Google account?",
-    a: "Yes. Click your name at the bottom of the sidebar and choose Add a Google account. You can add four.",
+    a: "Yes. Click your name at the bottom of the sidebar and choose Add account. You can add four.",
   },
   {
     q: "How do I leave?",
