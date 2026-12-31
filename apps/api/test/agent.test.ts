@@ -11,5 +11,7 @@ test("the chat agent accepts Corsair's real tools", async () => {
   };
   const tools = corsairAgent.tools;
   assert.ok(tools.some((tool) => tool.name === "run_script"));
+  assert.ok(tools.some((tool) => tool.name === "list_events"));
+  assert.ok(!tools.some((tool) => tool.name === "corsair_setup"), "chat must not change the setup");
   assert.ok(tools.every((tool) => tool.parameters.type === "object"));
 });
