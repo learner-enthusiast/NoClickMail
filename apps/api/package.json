@@ -34,7 +34,7 @@
     "@corsair-dev/mcp": "^0.1.22",
     "@corsair-dev/twitter": "^0.1.4",
     "@corsair-dev/youtube": "^0.1.4",
-    "@openai/agents": "^0.11.6",
+    "@openai/agents": "^0.25.0",
     "@repo/database": "workspace:*",
     "@repo/inngest": "workspace:*",
     "@repo/logger": "workspace:*",
