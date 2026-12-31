@@ -35,6 +35,8 @@ export const corsairApprovalEvents = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => usersTable.id, { onDelete: "cascade" }),
+    /** Which of the user's Google accounts it acts on. Empty means the first one. */
+    accountId: text("account_id"),
 
     service: text("service", { enum: corsairEventServiceValues }).notNull(),
     action: text("action").notNull(),

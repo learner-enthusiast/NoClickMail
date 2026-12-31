@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { env } from "@repo/env";
 import { internal } from "@repo/error";
+import { countTokens } from "./budget";
 import type {
   ChatCompletionResponse,
   ChatMessage,
@@ -93,7 +94,9 @@ export async function completeChat(
   }
 
   const json = await openAiFetch<ChatCompletionResponse>(OPENAI_CHAT_URL, body, input.signal);
-  input.onUsage?.(json.usage?.total_tokens ?? 0);
+  const tokens = json.usage?.total_tokens ?? 0;
+  input.onUsage?.(tokens);
+  countTokens(tokens);
   const raw = json.choices?.[0]?.message?.content;
 
   if (!raw?.trim()) {

@@ -46,7 +46,17 @@ export const gmailMessageDetailModel = gmailMessageSummaryModel.extend({
   /** RFC 5322 headers a reply needs so mail clients keep it in the same conversation */
   messageIdHeader: z.string().nullable(),
   references: z.string().nullable(),
-  attachmentNames: z.array(z.string()),
+  attachments: z.array(
+    z.object({
+      /** Gmail's attachment ids change on every request; the part's place in the message doesn't. */
+      partId: z.string(),
+      filename: z.string(),
+      mimeType: z.string(),
+      size: z.number().int(),
+    }),
+  ),
+  /** How to leave this mailing list, if the sender offers a way. */
+  unsubscribe: z.enum(["one_click", "email", "link"]).nullable(),
   bodyText: z.string().nullable(),
   bodyHtml: z.string().nullable(),
 });
@@ -82,6 +92,8 @@ export const sendMessageRuntimeAttachmentModel = z.object({
   mimeType: z.string().min(1),
   content: z.instanceof(Buffer),
 });
+
+export type SendAttachmentType = z.infer<typeof sendMessageRuntimeAttachmentModel>;
 
 /** Internal send input including attachment buffers (Corsair approval execution). */
 export const sendMessageRuntimeInputModel = sendMessageInputModel.extend({

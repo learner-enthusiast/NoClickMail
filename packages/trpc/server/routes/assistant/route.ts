@@ -26,8 +26,8 @@ import {
 import { assistantService } from "../../services";
 import {
   assistantProcedure,
-  authenticatedProcedure,
-  csrfProtectedProcedure,
+  accountProcedure,
+  accountMutation,
   router,
   userAssistantRateLimit,
 } from "../../trpc";
@@ -39,64 +39,64 @@ import {
 export const assistantRouter = router({
   sync: assistantProcedure
     .output(syncOutputModel)
-    .mutation(({ ctx }) => assistantService.sync(ctx.user)),
+    .mutation(({ ctx }) => assistantService.sync(ctx.account)),
   prepareDrafts: assistantProcedure
     .output(z.object({ written: z.number().int() }))
-    .mutation(({ ctx }) => assistantService.prepareDrafts(ctx.user)),
+    .mutation(({ ctx }) => assistantService.prepareDrafts(ctx.account)),
 
-  triage: authenticatedProcedure
+  triage: accountProcedure
     .input(triageListInputModel)
     .output(triageListOutputModel)
-    .query(({ ctx, input }) => assistantService.list(ctx.user, input)),
-  thread: authenticatedProcedure
+    .query(({ ctx, input }) => assistantService.list(ctx.account, input)),
+  thread: accountProcedure
     .input(threadIdInputModel)
     .output(threadInsightModel.nullable())
-    .query(({ ctx, input }) => assistantService.insight(ctx.user, input)),
-  markDone: csrfProtectedProcedure
+    .query(({ ctx, input }) => assistantService.insight(ctx.account, input)),
+  markDone: accountMutation
     .input(markDoneInputModel)
     .output(okModel)
-    .mutation(({ ctx, input }) => assistantService.markDone(ctx.user, input)),
+    .mutation(({ ctx, input }) => assistantService.markDone(ctx.account, input)),
   draft: assistantProcedure
     .input(draftInputModel)
     .output(draftOutputModel)
-    .mutation(({ ctx, input }) => assistantService.draft(ctx.user, input)),
+    .mutation(({ ctx, input }) => assistantService.draft(ctx.account, input)),
 
-  brief: authenticatedProcedure
+  brief: accountProcedure
     .input(dayInputModel)
     .output(briefModel)
-    .query(({ ctx, input }) => assistantService.brief(ctx.user, input)),
-  briefSummary: authenticatedProcedure
+    .query(({ ctx, input }) => assistantService.brief(ctx.account, input)),
+  briefSummary: accountProcedure
     .use(userAssistantRateLimit)
     .input(dayInputModel)
     .output(briefSummaryModel)
-    .query(({ ctx, input }) => assistantService.briefSummary(ctx.user, input)),
+    .query(({ ctx, input }) => assistantService.briefSummary(ctx.account, input)),
 
   prepareMeeting: assistantProcedure
     .input(prepInputModel)
     .output(meetingPrepModel)
-    .mutation(({ ctx, input }) => assistantService.prepareMeeting(ctx.user, input)),
+    .mutation(({ ctx, input }) => assistantService.prepareMeeting(ctx.account, input)),
   ask: assistantProcedure
     .input(askInputModel)
     .output(askOutputModel)
-    .mutation(({ ctx, input }) => assistantService.ask(ctx.user, input)),
+    .mutation(({ ctx, input }) => assistantService.ask(ctx.account, input)),
 
-  rules: authenticatedProcedure
+  rules: accountProcedure
     .output(z.array(ruleModel))
-    .query(({ ctx }) => assistantService.listRules(ctx.user)),
+    .query(({ ctx }) => assistantService.listRules(ctx.account)),
   planRule: assistantProcedure
     .input(planRuleInputModel)
     .output(rulePreviewModel)
-    .mutation(({ ctx, input }) => assistantService.planRule(ctx.user, input)),
-  saveRule: csrfProtectedProcedure
+    .mutation(({ ctx, input }) => assistantService.planRule(ctx.account, input)),
+  saveRule: accountMutation
     .input(saveRuleInputModel)
     .output(ruleModel)
-    .mutation(({ ctx, input }) => assistantService.saveRule(ctx.user, input)),
-  toggleRule: csrfProtectedProcedure
+    .mutation(({ ctx, input }) => assistantService.saveRule(ctx.account, input)),
+  toggleRule: accountMutation
     .input(toggleRuleInputModel)
     .output(okModel)
-    .mutation(({ ctx, input }) => assistantService.toggleRule(ctx.user, input)),
-  deleteRule: csrfProtectedProcedure
+    .mutation(({ ctx, input }) => assistantService.toggleRule(ctx.account, input)),
+  deleteRule: accountMutation
     .input(deleteRuleInputModel)
     .output(okModel)
-    .mutation(({ ctx, input }) => assistantService.deleteRule(ctx.user, input)),
+    .mutation(({ ctx, input }) => assistantService.deleteRule(ctx.account, input)),
 });

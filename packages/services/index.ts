@@ -25,6 +25,9 @@ export {
 } from "@repo/corsair";
 export type { CorsairConnectionStatus, OAuthIntegrationName } from "@repo/corsair";
 
+export { default as AccountService } from "@repo/accounts";
+export { default as BookingService } from "@repo/accounts/booking";
+export { default as LaterService } from "@repo/accounts/later";
 export { default as UserService } from "@repo/user";
 export { default as GmailService } from "@repo/gmail";
 export { default as AssistantService } from "@repo/assistant";

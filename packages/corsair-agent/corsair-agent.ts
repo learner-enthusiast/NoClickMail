@@ -1,6 +1,7 @@
 import { OpenAIAgentsProvider } from "@corsair-dev/mcp";
 import { Agent, AgentInputItem, run, tool } from "@openai/agents";
 import { ensureOAuthAccessToken, withCorsairTenant } from "@repo/corsair";
+import { countTokens } from "@repo/openai-client";
 import type { RetrievedChunkModelType } from "@repo/rag-models/retrieve.model";
 import type { AgentRagContext, PriorTurnModel } from "./agent.model";
 import { extractAgentTextDelta } from "./stream";
@@ -122,6 +123,7 @@ You are judged on correctness, completion, and brevity — in that order.
     ];
 
     const summary = await run(this.summaryAgent, JSON.stringify(input));
+    countTokens(summary.runContext.usage.totalTokens);
 
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
@@ -132,6 +134,7 @@ You are judged on correctness, completion, and brevity — in that order.
       .join("\n");
 
     const result = await run(this.corsairAgent, agentInput);
+    countTokens(result.runContext.usage.totalTokens);
     return result.finalOutput;
   }
 
@@ -157,6 +160,7 @@ You are judged on correctness, completion, and brevity — in that order.
     ];
 
     const summary = await run(this.summaryAgent, JSON.stringify(input));
+    countTokens(summary.runContext.usage.totalTokens);
 
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
@@ -168,12 +172,17 @@ You are judged on correctness, completion, and brevity — in that order.
 
     const stream = await run(this.corsairAgent, agentInput, { stream: true, signal });
 
-    for await (const event of stream) {
-      if (signal?.aborted) {
-        throw new DOMException("Aborted", "AbortError");
+    try {
+      for await (const event of stream) {
+        if (signal?.aborted) {
+          throw new DOMException("Aborted", "AbortError");
+        }
+        const delta = extractAgentTextDelta(event);
+        if (delta) yield delta;
       }
-      const delta = extractAgentTextDelta(event);
-      if (delta) yield delta;
+    } finally {
+      // Stopping an answer halfway still costs what was used up to then.
+      countTokens(stream.runContext.usage.totalTokens);
     }
   }
 }

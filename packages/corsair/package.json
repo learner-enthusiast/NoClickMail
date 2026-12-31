@@ -17,6 +17,7 @@
     "@corsair-dev/youtube": "^0.1.4",
     "@repo/database": "workspace:*",
     "@repo/env": "workspace:*",
+    "@repo/error": "workspace:*",
     "corsair": "0.1.77"
   }
 }

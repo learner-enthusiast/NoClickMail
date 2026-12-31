@@ -1,6 +1,8 @@
-import { ensureOAuthAccessToken, withCorsairTenant } from "@repo/corsair";
-import { AppError, httpStatusFromError } from "@repo/error";
-import { buildRawMessage } from "./raw-message";
+import { randomUUID } from "node:crypto";
+import { ensureOAuthAccessToken, googleRequest, withCorsairTenant } from "@repo/corsair";
+import { AppError, badRequest, httpStatusFromError, notFound } from "@repo/error";
+import { buildMessage, buildRawMessage } from "./raw-message";
+import { parseUnsubscribe, postOneClick, type UnsubscribeMethod } from "./unsubscribe";
 import type {
   ArchiveMessageInputModelType,
   ContactSuggestionModelType,
@@ -30,6 +32,7 @@ import type {
   MarkMessageReadOutputModelType,
   RestoreMessageInputModelType,
   RestoreMessageOutputModelType,
+  SendAttachmentType,
   SendMessageOutputModelType,
   SendMessageRuntimeInputModelType,
 } from "./model";
@@ -44,10 +47,11 @@ type GmailMessage = {
   payload?: MessagePart;
 };
 type MessagePart = {
+  partId?: string;
   filename?: string;
   mimeType?: string;
   headers?: { name?: string; value?: string }[];
-  body?: { data?: string };
+  body?: { data?: string; size?: number; attachmentId?: string };
   parts?: MessagePart[];
 };
 
@@ -225,7 +229,13 @@ class GmailService {
       replyTo: this.header(msg, "Reply-To"),
       messageIdHeader: this.header(msg, "Message-ID"),
       references: this.header(msg, "References"),
-      attachmentNames: this.attachmentNames(msg.payload),
+      attachments: this.attachmentParts(msg.payload).map((part) => ({
+        partId: part.partId ?? "",
+        filename: part.filename!,
+        mimeType: part.mimeType ?? "application/octet-stream",
+        size: part.body?.size ?? 0,
+      })),
+      unsubscribe: this.unsubscribeMethod(msg)?.kind ?? null,
       bodyText: text,
       bodyHtml: html,
     };
@@ -304,11 +314,125 @@ class GmailService {
   }
 
   /** Real attachments only: inline images carry a Content-ID and already show in the body. */
-  private attachmentNames(part?: MessagePart): string[] {
+  private attachmentParts(part?: MessagePart): MessagePart[] {
     if (!part) return [];
-    const inline = part.headers?.some((h) => h.name?.toLowerCase() === "content-id");
-    const own = part.filename && !inline ? [part.filename] : [];
-    return [...own, ...(part.parts ?? []).flatMap((child) => this.attachmentNames(child))];
+    const header = (name: string) =>
+      part.headers?.find((h) => h.name?.toLowerCase() === name)?.value?.toLowerCase();
+    // Outlook gives real attachments a Content-ID too, so believe the disposition when there is one.
+    const disposition = header("content-disposition");
+    const inline = disposition ? disposition.startsWith("inline") : Boolean(header("content-id"));
+    const own = part.filename && !(inline && part.mimeType?.startsWith("image/")) ? [part] : [];
+    return [...own, ...(part.parts ?? []).flatMap((child) => this.attachmentParts(child))];
+  }
+
+  private unsubscribeMethod(msg: GmailMessage): UnsubscribeMethod | null {
+    return parseUnsubscribe(
+      this.header(msg, "List-Unsubscribe"),
+      this.header(msg, "List-Unsubscribe-Post"),
+    );
+  }
+
+  /** One attached file, found by its place in the message. */
+  async downloadAttachment(
+    tenantId: string,
+    input: { messageId: string; partId: string },
+  ): Promise<SendAttachmentType> {
+    const id = encodeURIComponent(input.messageId);
+    const msg = await googleRequest<GmailMessage>(tenantId, "gmail", `/messages/${id}?format=full`);
+    const part = this.attachmentParts(msg.payload).find((p) => p.partId === input.partId);
+    if (!part) throw notFound("That attachment isn’t on the email any more.");
+    const data = part.body?.attachmentId
+      ? (
+          await googleRequest<{ data?: string }>(
+            tenantId,
+            "gmail",
+            `/messages/${id}/attachments/${encodeURIComponent(part.body.attachmentId)}`,
+          )
+        ).data
+      : part.body?.data;
+    return {
+      filename: part.filename!,
+      mimeType: part.mimeType ?? "application/octet-stream",
+      content: Buffer.from(data ?? "", "base64url"),
+    };
+  }
+
+  /** Save an email as a draft. Uses the upload endpoint, because the plain one stops at 5 MB. */
+  async createDraft(tenantId: string, input: SendMessageRuntimeInputModelType): Promise<string> {
+    const boundary = `orion_${randomUUID()}`;
+    const body = [
+      `--${boundary}`,
+      "Content-Type: application/json; charset=UTF-8",
+      "",
+      JSON.stringify({ message: { threadId: input.threadId } }),
+      `--${boundary}`,
+      "Content-Type: message/rfc822",
+      "",
+      buildMessage(input),
+      `--${boundary}--`,
+      "",
+    ].join("\r\n");
+    const draft = await googleRequest<{ id?: string }>(
+      tenantId,
+      "gmail",
+      "https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=multipart",
+      { method: "POST", body, contentType: `multipart/related; boundary=${boundary}` },
+    );
+    if (!draft.id) throw new AppError("Gmail didn’t save the email.", "INTERNAL_SERVER_ERROR");
+    return draft.id;
+  }
+
+  /** Send a saved draft. Gmail removes it as it sends, so doing this twice can't send two emails. */
+  async sendDraft(tenantId: string, draftId: string): Promise<void> {
+    await googleRequest(tenantId, "gmail", "/drafts/send", { method: "POST", json: { id: draftId } });
+  }
+
+  async deleteDraft(tenantId: string, draftId: string): Promise<void> {
+    await googleRequest(tenantId, "gmail", `/drafts/${encodeURIComponent(draftId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  async modifyThread(
+    tenantId: string,
+    threadId: string,
+    labels: { addLabelIds?: string[]; removeLabelIds?: string[] },
+  ): Promise<void> {
+    await googleRequest(tenantId, "gmail", `/threads/${encodeURIComponent(threadId)}/modify`, {
+      method: "POST",
+      json: labels,
+    });
+  }
+
+  /** Leave a mailing list. Returns a link when only a web page can do it. */
+  async unsubscribe(tenantId: string, messageId: string): Promise<{ link: string | null }> {
+    const msg = await googleRequest<GmailMessage>(
+      tenantId,
+      "gmail",
+      `/messages/${encodeURIComponent(messageId)}?format=metadata`,
+    );
+    const method = this.unsubscribeMethod(msg);
+    if (!method) throw badRequest("This sender doesn’t offer a way to unsubscribe.");
+    if (method.kind !== "email") {
+      const done = method.kind === "one_click" && (await postOneClick(method.url));
+      return { link: done ? null : method.url };
+    }
+    await this.sendMessage(tenantId, {
+      to: method.to,
+      subject: method.subject,
+      body: method.body,
+    });
+    return { link: null };
+  }
+
+  /** Archive what one sender has in the inbox. Returns how many emails moved. */
+  async archiveSender(tenantId: string, email: string): Promise<number> {
+    const { ids } = await this.listMessageIds(tenantId, {
+      q: `in:inbox from:${email}`,
+      maxResults: 500,
+    });
+    await this.modifyMessages(tenantId, { ids, removeLabelIds: ["INBOX"] });
+    return ids.length;
   }
 
   private decodeBase64Url(data: string): string {

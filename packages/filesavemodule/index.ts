@@ -1,4 +1,10 @@
-import { PutObjectCommand, GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "./env";
 import { badRequest, normalizeFileSaveError } from "./error";
@@ -328,6 +334,24 @@ class FileSaveService {
       return Buffer.concat(chunks);
     } catch (err) {
       throw normalizeFileSaveError(err);
+    }
+  }
+
+  /** Delete everything stored under a folder, e.g. all the files of one user. */
+  async deleteFolder(prefix: string): Promise<void> {
+    if (!/^(chat|approvals)\/[0-9a-f-]{36}\/$/.test(prefix)) {
+      throw badRequest(`Refusing to delete folder "${prefix}"`);
+    }
+    if (!isR2Configured() && !isS3Configured()) return;
+    const { client, bucket } = this.resolveDownloadClient();
+    for (;;) {
+      const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix }));
+      const Objects = (page.Contents ?? []).flatMap(({ Key }) => (Key ? [{ Key }] : []));
+      if (Objects.length === 0) return;
+      const { Errors } = await client.send(
+        new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects, Quiet: true } }),
+      );
+      if (Errors?.length) throw new Error(`Could not delete ${Errors.length} stored files`);
     }
   }
 }

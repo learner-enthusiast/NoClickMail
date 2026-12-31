@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getCorsairConnectionStatus } from "@repo/services";
-import { authenticatedProcedure, router } from "../../trpc";
+import { accountProcedure, router } from "../../trpc";
 import { zodUndefinedModel } from "../../schema";
 import { generatePath } from "../../utils/path-generator";
 
@@ -8,7 +8,7 @@ const TAGS = ["Connections"];
 const getPath = generatePath("/connections");
 
 export const connectionsRouter = router({
-  status: authenticatedProcedure
+  status: accountProcedure
     .meta({ openapi: { method: "GET", path: getPath("/status"), tags: TAGS } })
     .input(zodUndefinedModel)
     .output(
@@ -21,5 +21,5 @@ export const connectionsRouter = router({
         twitter: z.boolean(),
       }),
     )
-    .query(({ ctx }) => getCorsairConnectionStatus(ctx.user)),
+    .query(({ ctx }) => getCorsairConnectionStatus(ctx.account)),
 });

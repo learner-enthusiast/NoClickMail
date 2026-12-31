@@ -248,3 +248,24 @@ export async function ensureOAuthAccessToken(
     return err instanceof TokenRefreshUnavailableError;
   }
 }
+
+/** Tell Google to take back the permission. Best effort: it may be revoked or expired already. */
+export async function revokeGoogleGrant(
+  tenantId: string,
+  integrationName: OAuthIntegrationName,
+): Promise<void> {
+  try {
+    const token = await accountKeyManager(tenantId, integrationName).get_refresh_token();
+    if (!token) return;
+    await fetch("https://oauth2.googleapis.com/revoke", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token }),
+      signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+    });
+  } catch (err) {
+    console.error(
+      `[corsair:${integrationName}] revoke failed: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}

@@ -8,6 +8,7 @@ import {
   getCsrfCookie,
 } from "./cookie";
 import type { GenerateUSerTokenPayload } from "@repo/services/model";
+import { ownsAccount } from "@repo/database/accounts";
 import { env } from "@repo/services";
 import { toTRPCError } from "./map-error";
 import { checkRateLimit, type RateLimitOptions } from "./rate-limit";
@@ -76,6 +77,20 @@ export const csrfProtectedProcedure = authenticatedProcedure.use((options) => {
   return options.next();
 });
 
+/** The browser says which of the person's Google accounts it is showing. */
+export const ACCOUNT_HEADER = "x-orion-account";
+
+/** Adds `ctx.account`: the Google account to act on, once it is known to belong to this person. */
+const chosenAccount = authenticatedProcedure.use(async ({ ctx, next }) => {
+  const account = ctx.getHeader(ACCOUNT_HEADER) || ctx.user;
+  if (!(await ownsAccount(ctx.user, account))) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "That account is no longer in Orion." });
+  }
+  return next({ ctx: { account } });
+});
+export const accountProcedure = chosenAccount;
+export const accountMutation = csrfProtectedProcedure.concat(chosenAccount);
+
 /** CSRF on mutations without requiring a valid access token (e.g. logout with expired JWT). */
 export const csrfProcedure = publicProcedure.use((options) => {
   if (options.type !== "mutation") return options.next();
@@ -113,6 +128,17 @@ export const userAssistantRateLimit = createRateLimitMiddleware({
   windowMs: 60 * 1000,
   key: ({ user, ip }) => `assistant:user:${user ?? ip}`,
 });
+/** Pages anyone can open, without an account. */
+export const visitorRateLimit = createRateLimitMiddleware({
+  max: 30,
+  windowMs: 60 * 1000,
+  key: ({ ip }) => `visitor:${ip}`,
+});
+export const visitorWriteRateLimit = createRateLimitMiddleware({
+  max: 5,
+  windowMs: 60 * 60 * 1000,
+  key: ({ ip }) => `visitor-write:${ip}`,
+});
 export const authPublicProcedure = publicProcedure.use(ipAuthRateLimit);
-export const agentProcedure = csrfProtectedProcedure.use(userAgentRateLimit);
-export const assistantProcedure = csrfProtectedProcedure.use(userAssistantRateLimit);
+export const agentProcedure = accountMutation.use(userAgentRateLimit);
+export const assistantProcedure = accountMutation.use(userAssistantRateLimit);

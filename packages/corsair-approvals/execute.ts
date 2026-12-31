@@ -8,6 +8,7 @@ import CalendarService from "@repo/calendar";
 import type { ListEventsInputModelType } from "@repo/calendar/model";
 import TenantCorsairAgent from "@repo/corsair-agent";
 import { badRequest } from "@repo/error";
+import { assertBudget, chargeChat } from "@repo/openai-client";
 import { downloadAttachmentsForSend, normalizeAttachments } from "./attachments";
 import { extractGmailSendFields, hasGmailSendFields } from "./planner";
 
@@ -31,18 +32,29 @@ function readAgentContext(
   return candidate;
 }
 
+/** Let the agent act, on the person's chat allowance. */
+async function* streamCorsairAgent(
+  accountId: string,
+  params: CorsairAgentExecutionParameters,
+  signal?: AbortSignal,
+): AsyncGenerator<string> {
+  await assertBudget(accountId, "chat");
+  yield* chargeChat(
+    accountId,
+    new TenantCorsairAgent(accountId).executePromptStream(params.prompt, params.history, signal, {
+      enhancedPrompt: params.enhancedPrompt,
+      retrieved: params.retrieved,
+    }),
+  );
+}
+
 async function executeCorsairAgent(
-  userId: string,
+  accountId: string,
   params: CorsairAgentExecutionParameters,
   signal?: AbortSignal,
 ): Promise<string> {
   let output = "";
-  for await (const delta of new TenantCorsairAgent(userId).executePromptStream(
-    params.prompt,
-    params.history,
-    signal,
-    { enhancedPrompt: params.enhancedPrompt, retrieved: params.retrieved },
-  )) {
+  for await (const delta of streamCorsairAgent(accountId, params, signal)) {
     output += delta;
   }
   return output;
@@ -59,7 +71,7 @@ function requireStringParam(
 }
 
 async function executeGmailSend(
-  userId: string,
+  accountId: string,
   parameters: Record<string, unknown>,
 ): Promise<string> {
   const sendFields = extractGmailSendFields(parameters);
@@ -72,7 +84,7 @@ async function executeGmailSend(
   const attachmentRefs = normalizeAttachments(parameters);
   const attachments = await downloadAttachmentsForSend(attachmentRefs);
 
-  await gmailService.sendMessage(userId, {
+  await gmailService.sendMessage(accountId, {
     ...sendFields,
     attachments: attachments.length > 0 ? attachments : undefined,
   });
@@ -85,7 +97,7 @@ async function executeGmailSend(
 }
 
 async function executeGmailWithAgent(
-  userId: string,
+  accountId: string,
   action: string,
   parameters: Record<string, unknown>,
   signal?: AbortSignal,
@@ -94,18 +106,18 @@ async function executeGmailWithAgent(
   if (!agentContext) {
     throw badRequest(`Gmail ${action} is not supported without agent context`);
   }
-  return executeCorsairAgent(userId, agentContext, signal);
+  return executeCorsairAgent(accountId, agentContext, signal);
 }
 
 async function executeGmailAction(
-  userId: string,
+  accountId: string,
   action: string,
   parameters: Record<string, unknown>,
   signal?: AbortSignal,
 ): Promise<string> {
   switch (action) {
     case "search": {
-      const result = await gmailService.listInbox(userId, {
+      const result = await gmailService.listInbox(accountId, {
         maxResults: 20,
         q: typeof parameters.query === "string" ? parameters.query : undefined,
       });
@@ -113,19 +125,19 @@ async function executeGmailAction(
     }
     case "read": {
       const messageId = requireStringParam(parameters, "messageId", "Gmail read requires messageId");
-      const result = await gmailService.getMessage(userId, { id: messageId });
+      const result = await gmailService.getMessage(accountId, { id: messageId });
       return formatResult(result);
     }
     case "send":
-      return executeGmailSend(userId, parameters);
+      return executeGmailSend(accountId, parameters);
     case "reply":
     case "forward":
     case "create_draft":
     case "update_draft":
-      return executeGmailWithAgent(userId, action, parameters, signal);
+      return executeGmailWithAgent(accountId, action, parameters, signal);
     case "delete": {
       const id = requireStringParam(parameters, "messageId", "Gmail delete requires messageId");
-      await gmailService.deleteMessage(userId, {
+      await gmailService.deleteMessage(accountId, {
         id,
         permanent: parameters.permanent === true,
         isDraft: parameters.isDraft === true,
@@ -135,7 +147,7 @@ async function executeGmailAction(
     case "archive":
     case "modify_labels": {
       const id = requireStringParam(parameters, "messageId", "Gmail label change requires messageId");
-      await gmailService.markMessageRead(userId, { id, read: true });
+      await gmailService.markMessageRead(accountId, { id, read: true });
       return `Gmail labels updated for message ${id}.`;
     }
     default:
@@ -144,7 +156,7 @@ async function executeGmailAction(
 }
 
 async function executeCalendarAction(
-  userId: string,
+  accountId: string,
   action: string,
   parameters: Record<string, unknown>,
 ): Promise<string> {
@@ -164,7 +176,7 @@ async function executeCalendarAction(
   switch (action) {
     case "search": {
       const result = await calendarService.listEvents(
-        userId,
+        accountId,
         listEventsInput({
           q: typeof parameters.query === "string" ? parameters.query : undefined,
           timeMin: typeof parameters.timeMin === "string" ? parameters.timeMin : undefined,
@@ -176,7 +188,7 @@ async function executeCalendarAction(
     case "read": {
       const eventId = parameters.eventId;
       if (typeof eventId !== "string") throw badRequest("Calendar read requires eventId");
-      const result = await calendarService.getEvent(userId, { calendarId, id: eventId });
+      const result = await calendarService.getEvent(accountId, { calendarId, id: eventId });
       return formatResult(result);
     }
     case "create": {
@@ -207,7 +219,7 @@ async function executeCalendarAction(
             )
             .filter((e): e is string => !!e)
         : undefined;
-      const result = await calendarService.createEvent(userId, {
+      const result = await calendarService.createEvent(accountId, {
         calendarId,
         summary,
         description:
@@ -225,7 +237,7 @@ async function executeCalendarAction(
     case "delete": {
       const eventId = parameters.eventId;
       if (typeof eventId !== "string") throw badRequest("Calendar delete requires eventId");
-      const result = await calendarService.deleteEvent(userId, {
+      const result = await calendarService.deleteEvent(accountId, {
         calendarId,
         id: eventId,
         notifyGuests: false,
@@ -234,7 +246,7 @@ async function executeCalendarAction(
     }
     case "check_availability": {
       const result = await calendarService.listEvents(
-        userId,
+        accountId,
         listEventsInput({
           timeMin: typeof parameters.timeMin === "string" ? parameters.timeMin : undefined,
           timeMax: typeof parameters.timeMax === "string" ? parameters.timeMax : undefined,
@@ -248,46 +260,41 @@ async function executeCalendarAction(
 }
 
 export async function executeApprovedCorsairEvent(
-  userId: string,
+  accountId: string,
   approval: CorsairEvent,
   signal?: AbortSignal,
 ): Promise<string> {
   const parameters = approval.parameters as Record<string, unknown>;
 
   if (approval.service === "gmail" && hasGmailSendFields(parameters)) {
-    return executeGmailSend(userId, parameters);
+    return executeGmailSend(accountId, parameters);
   }
 
   if (approval.action === corsairAgentExecuteAction) {
     const agentParams = parameters as unknown as CorsairAgentExecutionParameters;
-    return executeCorsairAgent(userId, agentParams, signal);
+    return executeCorsairAgent(accountId, agentParams, signal);
   }
 
   if (approval.service === "gmail") {
-    return executeGmailAction(userId, approval.action, parameters, signal);
+    return executeGmailAction(accountId, approval.action, parameters, signal);
   }
 
   if (approval.service === "google_calendar") {
-    return executeCalendarAction(userId, approval.action, parameters);
+    return executeCalendarAction(accountId, approval.action, parameters);
   }
 
   throw badRequest(`Unsupported approval service: ${approval.service}`);
 }
 
 export async function* executeApprovedCorsairEventStream(
-  userId: string,
+  accountId: string,
   approval: CorsairEvent,
   signal?: AbortSignal,
 ): AsyncGenerator<{ type: "delta"; text: string } | { type: "done"; output: string }> {
   if (approval.action === corsairAgentExecuteAction) {
     const params = approval.parameters as unknown as CorsairAgentExecutionParameters;
     let output = "";
-    for await (const delta of new TenantCorsairAgent(userId).executePromptStream(
-      params.prompt,
-      params.history,
-      signal,
-      { enhancedPrompt: params.enhancedPrompt, retrieved: params.retrieved },
-    )) {
+    for await (const delta of streamCorsairAgent(accountId, params, signal)) {
       output += delta;
       yield { type: "delta", text: delta };
     }
@@ -295,7 +302,7 @@ export async function* executeApprovedCorsairEventStream(
     return;
   }
 
-  const output = await executeApprovedCorsairEvent(userId, approval, signal);
+  const output = await executeApprovedCorsairEvent(accountId, approval, signal);
   yield { type: "delta", text: output };
   yield { type: "done", output };
 }

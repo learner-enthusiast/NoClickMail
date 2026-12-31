@@ -312,6 +312,52 @@ importers:
         specifier: 5.9.2
         version: 5.9.2
 
+  packages/accounts:
+    dependencies:
+      '@repo/calendar':
+        specifier: workspace:*
+        version: link:../calendar
+      '@repo/corsair':
+        specifier: workspace:*
+        version: link:../corsair
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../database
+      '@repo/env':
+        specifier: workspace:*
+        version: link:../env
+      '@repo/error':
+        specifier: workspace:*
+        version: link:../error
+      '@repo/filesavemodule':
+        specifier: workspace:*
+        version: link:../filesavemodule
+      '@repo/gmail':
+        specifier: workspace:*
+        version: link:../gmail
+      '@repo/logger':
+        specifier: workspace:*
+        version: link:../logger
+      '@repo/webhooks':
+        specifier: workspace:*
+        version: link:../webhooks
+      zod:
+        specifier: ^4.3.5
+        version: 4.4.3
+    devDependencies:
+      '@repo/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.15.3
+        version: 22.19.21
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   packages/assistant:
     dependencies:
       '@repo/calendar':
@@ -450,6 +496,9 @@ importers:
       '@repo/env':
         specifier: workspace:*
         version: link:../env
+      '@repo/error':
+        specifier: workspace:*
+        version: link:../error
       corsair:
         specifier: 0.1.77
         version: 0.1.77
@@ -797,6 +846,9 @@ importers:
 
   packages/openai-client:
     dependencies:
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../database
       '@repo/env':
         specifier: workspace:*
         version: link:../env
@@ -872,6 +924,9 @@ importers:
 
   packages/services:
     dependencies:
+      '@repo/accounts':
+        specifier: workspace:*
+        version: link:../accounts
       '@repo/assistant':
         specifier: workspace:*
         version: link:../assistant
@@ -948,9 +1003,15 @@ importers:
 
   packages/trpc:
     dependencies:
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../database
       '@repo/inngest':
         specifier: workspace:*
         version: link:../inngest
+      '@repo/openai-client':
+        specifier: workspace:*
+        version: link:../openai-client
       '@repo/services':
         specifier: workspace:*
         version: link:../services

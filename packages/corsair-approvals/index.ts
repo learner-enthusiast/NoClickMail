@@ -387,6 +387,8 @@ class CorsairApprovalService {
 
   async createFromPlanned(input: {
     userId: string;
+    /** The Google account it will act on. */
+    accountId?: string;
     planned: PlannedCorsairAction;
     parameters: CorsairEvent["parameters"];
   }) {
@@ -394,6 +396,7 @@ class CorsairApprovalService {
       .insert(corsairApprovalEvents)
       .values({
         userId: input.userId,
+        accountId: input.accountId,
         service: input.planned.service,
         action: input.planned.action,
         status: "pending",
@@ -420,6 +423,7 @@ class CorsairApprovalService {
 
   async createSplitSendApprovalsFromPlanned(input: {
     userId: string;
+    accountId?: string;
     prompt: string;
     planned: PlannedCorsairAction;
     baseParameters: CorsairEvent["parameters"];
@@ -456,6 +460,7 @@ class CorsairApprovalService {
 
       const approval = await this.createFromPlanned({
         userId: input.userId,
+        accountId: input.accountId,
         planned: perRecipientPlanned,
         parameters,
       });
@@ -720,7 +725,11 @@ class CorsairApprovalService {
     let rawOutput = "";
 
     try {
-      for await (const event of executeApprovedCorsairEventStream(userId, approval, signal)) {
+      for await (const event of executeApprovedCorsairEventStream(
+        approval.accountId ?? userId,
+        approval,
+        signal,
+      )) {
         if (event.type === "delta") {
           rawOutput += event.text;
           if (approval.action === corsairAgentExecuteAction) {

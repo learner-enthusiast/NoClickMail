@@ -15,6 +15,7 @@ type RunAgentExecution = {
 
 type RunRagPipelineInput = {
   userId: string;
+  accountId: string;
   prompt: string;
   threadId: string;
   messageId: string;
@@ -146,6 +147,7 @@ async function* runCorsairRoute(
     if (shouldSplit && recipients.length > 1) {
       const approvals = await corsairApprovalService.createSplitSendApprovalsFromPlanned({
         userId: input.userId,
+        accountId: input.accountId,
         prompt: input.prompt,
         planned,
         baseParameters,
@@ -185,6 +187,7 @@ async function* runCorsairRoute(
 
     const approval = await corsairApprovalService.createFromPlanned({
       userId: input.userId,
+      accountId: input.accountId,
       planned,
       parameters: baseParameters,
     });
@@ -204,7 +207,7 @@ async function* runCorsairRoute(
     return { output, approvalId: approval.id };
   }
 
-  const agent = new CorsairAgent(input.userId);
+  const agent = new CorsairAgent(input.accountId);
   let output = "";
 
   if (emailDraft) {

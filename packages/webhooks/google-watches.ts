@@ -101,7 +101,16 @@ export async function registerCalendarWatch(tenantId: string): Promise<WatchResu
     .insert(calendarWatchChannels)
     .values({ channelId, resourceId: watch.resourceId, tenantId, expiresAt });
 
-  for (const old of previous) {
+  await stopChannels(previous, accessToken);
+  logger.info("Calendar watch registered", { tenantId, channelId, expiresAt });
+  return "registered";
+}
+
+async function stopChannels(
+  channels: (typeof calendarWatchChannels.$inferSelect)[],
+  accessToken: string,
+) {
+  for (const old of channels) {
     try {
       await googleRequest("https://www.googleapis.com/calendar/v3/channels/stop", accessToken, {
         id: old.channelId,
@@ -115,9 +124,34 @@ export async function registerCalendarWatch(tenantId: string): Promise<WatchResu
       .delete(calendarWatchChannels)
       .where(eq(calendarWatchChannels.channelId, old.channelId));
   }
+}
 
-  logger.info("Calendar watch registered", { tenantId, channelId, expiresAt });
-  return "registered";
+/** Stop Gmail push before disconnecting. Never fails: Google stops by itself within a week. */
+export async function stopGmailWatch(tenantId: string): Promise<void> {
+  const [watch] = await db
+    .delete(gmailWatches)
+    .where(eq(gmailWatches.tenantId, tenantId))
+    .returning();
+  if (!watch) return;
+  mailboxTenants.delete(watch.emailAddress);
+  // Google has one push per mailbox, so leave it on for anyone else who connected the same one.
+  if ((await queryTenantsByGmailAddress(watch.emailAddress)).some((id) => id !== tenantId)) return;
+  try {
+    const url = "https://gmail.googleapis.com/gmail/v1/users/me/stop";
+    await googleRequest(url, await getGoogleAccessToken(tenantId, "gmail"), {});
+  } catch (err) {
+    logger.debug("Could not stop Gmail watch", { tenantId, err });
+  }
+}
+
+export async function stopCalendarWatch(tenantId: string): Promise<void> {
+  const channels = await db
+    .select()
+    .from(calendarWatchChannels)
+    .where(eq(calendarWatchChannels.tenantId, tenantId));
+  if (channels.length === 0) return;
+  const token = await getGoogleAccessToken(tenantId, "googlecalendar").catch(() => "");
+  await stopChannels(channels, token);
 }
 
 export async function renewWatch({ tenantId, plugin }: WatchedAccount): Promise<WatchResult> {

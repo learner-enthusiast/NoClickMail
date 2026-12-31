@@ -12,8 +12,14 @@ import { ensureOAuthAccessToken, withManagedGoogleToken } from "./oauth";
 import type { OAuthIntegrationName } from "./oauth";
 import { corsairDatabase, pool } from "./shared";
 
-export { ensureOAuthAccessToken, getGoogleAccessToken, OAuthReconnectRequiredError } from "./oauth";
+export {
+  ensureOAuthAccessToken,
+  getGoogleAccessToken,
+  OAuthReconnectRequiredError,
+  revokeGoogleGrant,
+} from "./oauth";
 export type { OAuthIntegrationName } from "./oauth";
+export { googleRequest } from "./google-api";
 export { corsairDatabase, pool } from "./shared";
 
 export const corsair = createCorsair({

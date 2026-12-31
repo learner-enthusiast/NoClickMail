@@ -1,3 +1,4 @@
+export * from "@repo/accounts/model";
 export * from "@repo/assistant/model";
 export * from "@repo/user/model";
 export * from "@repo/gmail/model";

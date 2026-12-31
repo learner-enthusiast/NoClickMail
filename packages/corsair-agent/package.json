@@ -9,6 +9,10 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@repo/corsair": "workspace:*", "@repo/openai-client": "workspace:*", "@repo/rag-models": "workspace:*", "@corsair-dev/mcp": "^0.1.22", "@openai/agents": "^0.11.6"
+    "@corsair-dev/mcp": "^0.1.22",
+    "@openai/agents": "^0.11.6",
+    "@repo/corsair": "workspace:*",
+    "@repo/openai-client": "workspace:*",
+    "@repo/rag-models": "workspace:*"
   }
 }

@@ -39,6 +39,8 @@ const envSchema = z.object({
   OPENAI_WRITER_MODEL: z.string().default("gpt-4.1-mini"),
   /** Per user, per UTC day. Stops one busy mailbox from using up the OpenAI credit. */
   ASSISTANT_DAILY_TOKENS: z.coerce.number().int().positive().default(400_000),
+  /** The same limit for the chat. One action in Gmail can take tens of thousands. */
+  CHAT_DAILY_TOKENS: z.coerce.number().int().positive().default(400_000),
   RAG_CHUNK_SIZE: z.coerce.number().int().positive().default(600),
   RAG_CHUNK_OVERLAP: z.coerce.number().int().nonnegative().default(80),
   /** Mem0 Platform — optional; per-user long-term memory in RAG pipeline */

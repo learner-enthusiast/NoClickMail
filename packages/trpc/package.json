@@ -11,13 +11,15 @@
     "@types/jsonwebtoken": "^9.0.10"
   },
   "dependencies": {
+    "@repo/database": "workspace:*",
     "@repo/inngest": "workspace:*",
+    "@repo/openai-client": "workspace:*",
     "@repo/services": "workspace:*",
     "@trpc/client": "^11.8.1",
     "@trpc/server": "^11.8.1",
     "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
     "trpc-to-openapi": "^3.1.0",
-    "zod": "^4.3.5",
-    "jsonwebtoken": "^9.0.3"
+    "zod": "^4.3.5"
   }
 }

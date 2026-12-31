@@ -9,6 +9,9 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@repo/env": "workspace:*", "@repo/error": "workspace:*", "zod": "^4.3.5"
+    "@repo/database": "workspace:*",
+    "@repo/env": "workspace:*",
+    "@repo/error": "workspace:*",
+    "zod": "^4.3.5"
   }
 }

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { logger } from "@repo/logger";
 import { env as apiEnv } from "../env";
 import db, { eq } from "@repo/database";
+import { ownerOf } from "@repo/database/accounts";
 import { calendarWatchChannels } from "@repo/database/schema";
 import {
   findTenantsByGmailAddress,
@@ -71,8 +72,9 @@ webhookRouter.post("/corsair", async (req, res) => {
     }
 
     for (const tenantId of tenantIds) {
-      sseHub.notify(tenantId, {
+      sseHub.notify(await ownerOf(tenantId), {
         type: "gmail.inbox.changed",
+        account: tenantId,
         historyId: String(decoded.historyId),
       });
     }
@@ -115,7 +117,9 @@ webhookRouter.post("/calendar", async (req, res) => {
     logger.warn("Calendar push invalid channel token", { channelId });
     return res.status(200).end();
   }
-  if (!sseHub.isOnline(tenantId)) return res.status(200).end();
+  if (!sseHub.hasClients()) return res.status(200).end();
+  const userId = await ownerOf(tenantId);
+  if (!sseHub.isOnline(userId)) return res.status(200).end();
 
   const [watch] = await db
     .select()
@@ -138,8 +142,9 @@ webhookRouter.post("/calendar", async (req, res) => {
       messageNumber,
     });
 
-    sseHub.notify(tenantId, {
+    sseHub.notify(userId, {
       type: "calendar.events.changed",
+      account: tenantId,
       calendarId: "primary",
     });
   } catch (err) {

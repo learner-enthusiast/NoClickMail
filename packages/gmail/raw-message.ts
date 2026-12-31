@@ -38,8 +38,10 @@ function encodeAddresses(value: string): string {
     .join(", ");
 }
 
-/** Build the base64url RFC 822 message Gmail's send endpoint expects. */
-export function buildRawMessage(input: SendMessageRuntimeInputModelType): string {
+const base64Lines = (content: Buffer) => content.toString("base64").replace(/.{76}/g, "$&\r\n");
+
+/** Build the RFC 822 message. */
+export function buildMessage(input: SendMessageRuntimeInputModelType): string {
   const attachments = input.attachments ?? [];
 
   const headers = ["MIME-Version: 1.0", `To: ${encodeAddresses(input.to)}`];
@@ -52,11 +54,11 @@ export function buildRawMessage(input: SendMessageRuntimeInputModelType): string
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
     "",
-    (Buffer.from(input.body).toString("base64").match(/.{1,76}/g) ?? []).join("\r\n"),
+    base64Lines(Buffer.from(input.body)),
   ];
 
   if (attachments.length === 0) {
-    return Buffer.from([...headers, ...textPart].join("\r\n")).toString("base64url");
+    return [...headers, ...textPart].join("\r\n");
   }
 
   const boundary = `----=_Part_${randomBytes(16).toString("hex")}`;
@@ -76,10 +78,15 @@ export function buildRawMessage(input: SendMessageRuntimeInputModelType): string
       "Content-Transfer-Encoding: base64",
       `Content-Disposition: attachment; filename="${filename}"`,
       "",
-      attachment.content.toString("base64"),
+      base64Lines(attachment.content),
     );
   }
 
   parts.push(`--${boundary}--`, "");
-  return Buffer.from(parts.join("\r\n")).toString("base64url");
+  return parts.join("\r\n");
+}
+
+/** The base64url form Gmail's send endpoint expects. */
+export function buildRawMessage(input: SendMessageRuntimeInputModelType): string {
+  return Buffer.from(buildMessage(input)).toString("base64url");
 }

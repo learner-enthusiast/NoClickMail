@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import db, { and, desc, eq, inArray, isNull, notInArray, sql } from "@repo/database";
-import { mailRules, mailTriage } from "@repo/database/schema";
+import { mailRules, mailTriage, scheduledActions } from "@repo/database/schema";
 import { AppError, badRequest, notFound } from "@repo/error";
 import { logger } from "@repo/logger";
 import type CalendarService from "@repo/calendar";
@@ -155,7 +155,10 @@ class AssistantService {
       this.gmail.listThreads(tenantId, { q: INBOX_WINDOW, maxResults: 50 }),
       this.gmail.listThreads(tenantId, { q: SENT_WINDOW, maxResults: 30 }),
     ]);
-    const threads = new Map([...inbox, ...sent].map((thread) => [thread.id, thread]));
+    const snoozed = new Set(await this.snoozed(tenantId));
+    const threads = new Map(
+      [...inbox, ...sent.filter((thread) => !snoozed.has(thread.id))].map((t) => [t.id, t]),
+    );
     const ids = [...threads.keys()];
 
     const known = new Map(
@@ -302,6 +305,20 @@ class AssistantService {
           .onConflictDoUpdate({ target: [mailTriage.tenantId, mailTriage.threadId], set: values });
       }),
     );
+  }
+
+  private async snoozed(tenantId: string): Promise<string[]> {
+    const rows = await db
+      .select({ data: scheduledActions.data })
+      .from(scheduledActions)
+      .where(
+        and(
+          eq(scheduledActions.accountId, tenantId),
+          eq(scheduledActions.kind, "unsnooze"),
+          eq(scheduledActions.status, "pending"),
+        ),
+      );
+    return rows.flatMap(({ data }) => (data.threadId ? [data.threadId] : []));
   }
 
   private open(tenantId: string) {

@@ -79,6 +79,8 @@ export const assistantUsage = pgTable(
     /** UTC day, e.g. 2026-12-30 */
     day: text("day").notNull(),
     tokens: integer("tokens").notNull().default(0),
+    /** Chat has its own allowance, so a long chat never stops mail from being sorted. */
+    chatTokens: integer("chat_tokens").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.day] })],
 );

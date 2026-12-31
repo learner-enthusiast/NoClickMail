@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ensureOAuthAccessToken, withCorsairTenant } from "@repo/corsair";
+import { ensureOAuthAccessToken, googleRequest, withCorsairTenant } from "@repo/corsair";
 import type {
   CalendarEventModelType,
   CreateEventInputModelType,
@@ -111,12 +111,18 @@ class CalendarService {
       colorId: input.colorId,
       ...(input.addMeet && { conferenceData: meetRequest() }),
     };
-    const e = (await (await this.calendar(tenantId)).events.create({
-      calendarId: input.calendarId,
-      event,
-      conferenceDataVersion: 1,
+    // The plugin leaves these settings out when it creates an event, and without them Google neither
+    // emails the guests nor adds the video link.
+    const settings = new URLSearchParams({
+      conferenceDataVersion: "1",
       sendUpdates: input.notifyGuests ? "all" : "none",
-    })) as CalendarEventRaw;
+    });
+    const e = await googleRequest<CalendarEventRaw>(
+      tenantId,
+      "googlecalendar",
+      `/calendars/${encodeURIComponent(input.calendarId)}/events?${settings}`,
+      { method: "POST", json: event },
+    );
     return { id: e.id ?? "", htmlLink: e.htmlLink ?? null };
   }
 

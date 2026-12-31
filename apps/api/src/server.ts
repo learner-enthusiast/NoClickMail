@@ -84,12 +84,6 @@ app.get("/health", (req, res) => {
   return res.json({ message: "Orion API is healthy", healthy: true });
 });
 
-if (process.env.SENTRY_DSN?.trim()) {
-  app.get("/sentry-test-error", () => {
-    throw new Error(`Sentry test error ${Date.now()}`);
-  });
-}
-
 if (env.PUBLIC_OPENAPI_DOCS === "true") {
   logger.debug(`openapi.json: ${env.BASE_URL}/openapi.json`);
   app.get("/openapi.json", (req, res) => {

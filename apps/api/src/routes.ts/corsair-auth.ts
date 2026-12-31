@@ -8,17 +8,22 @@ import {
   registerCalendarWatch,
   registerGmailWatch,
 } from "@repo/services";
-import { generateOAuthUrl, processOAuthCallback } from "corsair/oauth";
+import { ownsAccount } from "@repo/database/accounts";
+import { accountService } from "@repo/trpc/server";
+import { decodeOAuthState, generateOAuthUrl, processOAuthCallback } from "corsair/oauth";
 import { env as apiEnv } from "../env";
 export const corsairAuthRouter = Router();
 import type { Request } from "express";
 import * as JWT from "jsonwebtoken";
 const ACCESS_COOKIE = "access_authentication-token"; // = AUTHENTICATION_COOKIE_NAME_ACCESS
-function getTenantId(req: Request): string | null {
+/** Google's consent screen can take longer than a session token lasts, so allow an expired one there. */
+function getUserId(req: Request, ignoreExpiration = false): string | null {
   const token = req.cookies?.[ACCESS_COOKIE];
   if (!token) return null;
   try {
-    const { id } = JWT.verify(token, serviceEnv.ACCESS_TOKEN_SECRET) as { id: string };
+    const { id } = JWT.verify(token, serviceEnv.ACCESS_TOKEN_SECRET, {
+      ignoreExpiration,
+    }) as { id: string };
     return id;
   } catch {
     return null;
@@ -45,6 +50,14 @@ corsairAuthRouter.get("/callback", async (req, res) => {
   }
 
   try {
+    // Only the person who started this may finish it. Otherwise a link made by someone else could
+    // attach your mailbox to their Orion account.
+    const userId = getUserId(req, true);
+    const started = decodeOAuthState(parsed.data.state);
+    if (!userId || !started || !(await ownsAccount(userId, started.tenantId))) {
+      throw new Error("This connection was started in another session. Sign in and try again.");
+    }
+
     const { plugin, tenantId } = await processOAuthCallback(corsair, {
       code: parsed.data.code,
       state: parsed.data.state,
@@ -52,6 +65,8 @@ corsairAuthRouter.get("/callback", async (req, res) => {
     });
 
     logger.info("Corsair connected", { plugin, tenantId });
+
+    if (plugin === "gmail") await accountService.mailboxConnected(userId, tenantId);
 
     // Side effects are best-effort: never fail the redirect because a watch call failed.
     if (plugin === "gmail") {
@@ -70,7 +85,8 @@ corsairAuthRouter.get("/callback", async (req, res) => {
       }
     }
 
-    return res.redirect(`${apiEnv.CLIENT_URL}/onboarding`);
+    const added = tenantId === userId ? "" : `?account=${tenantId}`;
+    return res.redirect(`${apiEnv.CLIENT_URL}/onboarding${added}`);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Connection failed";
     logger.error("Corsair OAuth callback failed", { error });
@@ -78,22 +94,33 @@ corsairAuthRouter.get("/callback", async (req, res) => {
   }
 });
 
-// 1. Start a connection: GET /connect/:plugin?tenantId=...
-// replace the existing /:plugin handler body
+// 1. Start a connection: GET /connect/:plugin?account=<id>, or account=new to add one
 corsairAuthRouter.get("/:plugin", async (req, res) => {
   const plugin = req.params.plugin; // "gmail" | "googlecalendar"
-  const tenantId = getTenantId(req);
+  const userId = getUserId(req);
 
-  if (!tenantId) {
+  if (!userId) {
     return res.redirect(`${apiEnv.CLIENT_URL}/api-auth/login`);
   }
 
   try {
+    const asked = typeof req.query.account === "string" ? req.query.account : userId;
+    const tenantId = asked === "new" ? await accountService.startLinking(userId) : asked;
+    if (!(await ownsAccount(userId, tenantId))) {
+      return res.status(403).json({ error: "That account is no longer in Orion." });
+    }
     const { url } = await generateOAuthUrl(corsair, plugin, {
       tenantId,
       redirectUri: REDIRECT_URI,
     });
-    return res.redirect(url);
+    const target = new URL(url);
+    if (target.hostname === "accounts.google.com" && tenantId !== userId) {
+      // Calendar should come from the same Google account as this mailbox.
+      const email = await accountService.loginHint(userId, tenantId);
+      if (email) target.searchParams.set("login_hint", email);
+      else target.searchParams.set("prompt", "consent select_account");
+    }
+    return res.redirect(target.toString());
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not start connection";
     logger.error("generateOAuthUrl failed", { plugin, error });

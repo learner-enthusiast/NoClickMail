@@ -11,6 +11,7 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@repo/accounts": "workspace:*",
     "@repo/assistant": "workspace:*",
     "@repo/calendar": "workspace:*",
     "@repo/chat": "workspace:*",
@@ -20,8 +21,8 @@
     "@repo/corsair-approvals": "workspace:*",
     "@repo/env": "workspace:*",
     "@repo/error": "workspace:*",
-    "@repo/filesavemodule": "workspace:*",
     "@repo/file-extractor": "workspace:*",
+    "@repo/filesavemodule": "workspace:*",
     "@repo/gmail": "workspace:*",
     "@repo/inngest": "workspace:*",
     "@repo/openai-client": "workspace:*",

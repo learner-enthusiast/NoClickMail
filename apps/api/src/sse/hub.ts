@@ -1,8 +1,9 @@
 import type { Response } from "express";
 
 export type RealtimeEvent =
-  | { type: "gmail.inbox.changed"; historyId?: string }
-  | { type: "calendar.events.changed"; calendarId?: string };
+  | { type: "gmail.inbox.changed"; account: string; historyId?: string }
+  | { type: "calendar.events.changed"; account: string; calendarId?: string }
+  | { type: "later.changed"; account: string };
 
 type Client = { res: Response; heartbeat: NodeJS.Timeout };
 

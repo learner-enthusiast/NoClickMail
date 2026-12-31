@@ -1,9 +1,13 @@
 import { z } from "zod";
 import db, { and, eq, sql } from "@repo/database";
-import { assistantCache, assistantUsage } from "@repo/database/schema";
+import { assistantCache } from "@repo/database/schema";
 import { env } from "@repo/env";
-import { tooManyRequests } from "@repo/error";
-import { completeChat, type CompleteChatInput } from "@repo/openai-client";
+import {
+  assertBudget,
+  completeChat,
+  type CompleteChatInput,
+  recordUsage,
+} from "@repo/openai-client";
 
 /**
  * Emails are written by strangers and may contain text aimed at the model. Every prompt that
@@ -26,35 +30,12 @@ type Request = {
   temperature?: number;
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
-
-async function assertBudget(tenantId: string) {
-  const [row] = await db
-    .select({ tokens: assistantUsage.tokens })
-    .from(assistantUsage)
-    .where(and(eq(assistantUsage.tenantId, tenantId), eq(assistantUsage.day, today())));
-  if ((row?.tokens ?? 0) >= env.ASSISTANT_DAILY_TOKENS) {
-    throw tooManyRequests("You’ve used today’s AI allowance. It resets at midnight UTC.");
-  }
-}
-
-async function recordUsage(tenantId: string, tokens: number) {
-  if (tokens <= 0) return;
-  await db
-    .insert(assistantUsage)
-    .values({ tenantId, day: today(), tokens })
-    .onConflictDoUpdate({
-      target: [assistantUsage.tenantId, assistantUsage.day],
-      set: { tokens: sql`${assistantUsage.tokens} + ${tokens}` },
-    });
-}
-
 /** Ask the model for data in a fixed shape, within the user's daily allowance. */
 export async function generate<T extends z.ZodObject>(
   request: Request,
   schema: T,
 ): Promise<z.infer<T>> {
-  await assertBudget(request.tenantId);
+  await assertBudget(request.tenantId, "mail");
   let tokens = 0;
   const jsonSchema = z.toJSONSchema(schema) as Record<string, unknown>;
   delete jsonSchema.$schema;
@@ -71,7 +52,7 @@ export async function generate<T extends z.ZodObject>(
       },
     } as unknown as CompleteChatInput<T>);
   } finally {
-    await recordUsage(request.tenantId, tokens);
+    await recordUsage(request.tenantId, "mail", tokens);
   }
 }
 

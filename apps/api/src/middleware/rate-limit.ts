@@ -29,10 +29,10 @@ export const authLimiter = rateLimit({
   },
 });
 
-/** General API / tRPC */
+/** General API / tRPC. Reading mail for an hour makes several hundred small requests. */
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: clientIp,
