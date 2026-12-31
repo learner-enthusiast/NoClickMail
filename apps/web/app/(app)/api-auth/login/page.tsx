@@ -1,78 +1,141 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
-import { Card, CardContent } from "~/components/ui/card";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "~/components/ui/button";
 import { GoogleSignInButton } from "~/components/ui/GoogleSignInButton";
-
-import { Entrance } from "~/components/ui/orion/motion/Entrance";
 import { useAuth } from "~/components/ui/orion/authProvider";
+import { FarHills, NearHill, Sky } from "~/components/ui/orion/LandingPage/Scenery";
+import { Hush, Whale } from "~/components/ui/orion/mascots";
 import { getSupportedAuthenticationProviders } from "~/hooks/api/auth";
+import { gsap, prefersReducedMotion, useGSAP } from "~/lib/gsap";
+
 export default function LoginPage() {
+  const ref = useRef<HTMLElement>(null);
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-
-  const { data: providers, isPending: isLoadingProviders } = getSupportedAuthenticationProviders();
-
-  const googleProvider = providers?.find((provider) => provider.provider === "GOOGLE_OAUTH");
+  const {
+    data: providers,
+    isPending: isLoadingProviders,
+    refetch,
+  } = getSupportedAuthenticationProviders();
+  const authUrl = providers?.find(({ provider }) => provider === "GOOGLE_OAUTH")?.authUrl;
 
   const [leaving, setLeaving] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) router.replace("/dashboard/today");
   }, [isAuthenticated, router]);
 
-  // Coming back with the browser's back button restores the page as it was left.
   useEffect(() => {
-    const onShow = () => setLeaving(false);
+    const onShow = () => {
+      // Coming back with the browser's back button restores the page as it was left.
+      setLeaving(false);
+      // The API sends people back with `error` set. Its text comes from the address, so it isn't shown.
+      setFailed(new URLSearchParams(window.location.search).has("error"));
+    };
+    onShow();
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
 
-  function handleGoogleLogin() {
-    if (!googleProvider?.authUrl) return;
-    setLeaving(true);
-    window.location.href = googleProvider.authUrl;
-  }
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+      gsap.set("[data-sign]", { opacity: 1, animation: "none" });
+      gsap
+        .timeline({ defaults: { ease: "power4.out" } })
+        .from("[data-hill=far]", { yPercent: 40, duration: 1.1 }, 0)
+        .from("[data-hill=mid]", { yPercent: 55, duration: 1.1 }, 0.06)
+        .from("[data-near]", { yPercent: 45, duration: 1 }, 0.1)
+        .from("[data-sign]", { y: 16, opacity: 0, duration: 0.5, stagger: 0.07 }, 0.1)
+        .from("[data-hush]", { yPercent: 90, duration: 1, ease: "back.out(1.4)" }, 0.45)
+        .from("[data-whale]", { x: -260, opacity: 0, duration: 2.2, ease: "power2.out" }, 0.3);
+    },
+    { scope: ref },
+  );
+
+  // The gate opens: Hush's lantern turns green and the whale sets off ahead of you.
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+      gsap.to("[data-leave]", {
+        x: leaving ? () => window.innerWidth : 0,
+        y: leaving ? -90 : 0,
+        duration: leaving ? 2.4 : 0,
+        ease: "power2.in",
+      });
+    },
+    { scope: ref, dependencies: [leaving] },
+  );
 
   return (
-    <main className="flex  items-center justify-center px-4 flex-col gap-5 overflow-hidden">
-      <Image
-        src="/loginBg.png"
-        alt=""
-        fill
-        priority
-        className="-z-10 object-cover object-center w-full h-full"
-        aria-hidden
-      />
-      <Image
-        src="/loginBg-light.png"
-        alt=""
-        fill
-        priority
-        className="-z-10 object-cover object-center w-full h-full dark:hidden"
-        aria-hidden
-      />
-      <Entrance className="flex w-full max-w-md flex-col items-center gap-5" distance={18}>
-        <div data-enter className="flex flex-col gap-5 items-center justify-center mt-14">
-          <Image src="/orion.png" alt="Logo" width={100} height={100} />
-          <p className="text-5xl">Orion</p>
-          <p className="text-2xl text-muted-foreground">QUIET INTELLIGENCE</p>
+    <section
+      ref={ref}
+      className="story-art relative isolate flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden"
+    >
+      <Sky className="-z-10" />
+      <div className="mx-auto w-full max-w-6xl px-6 pt-12 md:pt-[14svh]">
+        <div className="max-w-sm">
+          <h1 data-sign className="reveal text-4xl font-semibold tracking-tight md:text-5xl">
+            Sign in to Orion
+          </h1>
+          <p data-sign className="reveal mt-4 text-lg leading-relaxed text-muted-foreground">
+            Use the Google account whose mail and calendar you want help with.
+          </p>
+          {failed && !leaving && (
+            <p role="alert" className="mt-5 text-destructive">
+              Google sign-in didn’t finish. Please try again.
+            </p>
+          )}
+          <div data-sign className="reveal mt-7">
+            {isLoadingProviders || authUrl ? (
+              <GoogleSignInButton
+                onClick={() => {
+                  if (!authUrl) return;
+                  setLeaving(true);
+                  window.location.href = authUrl;
+                }}
+                pending={leaving}
+                disabled={!authUrl}
+              />
+            ) : (
+              <div role="alert">
+                <p className="text-destructive">
+                  Orion’s server didn’t answer, so you can’t sign in yet.
+                </p>
+                <Button className="mt-3" onClick={() => void refetch()}>
+                  Try again
+                </Button>
+              </div>
+            )}
+          </div>
+          <p data-sign className="reveal mt-5 text-sm leading-relaxed text-muted-foreground">
+            Orion never sees your password, and it doesn’t send anything until you approve it.
+          </p>
         </div>
-        <Card data-enter className="w-full max-w-md items-center justify-center text-center ">
-          <CardContent className="space-y-6">
-            <p className="text-2xl font-bold">Welcome Back</p>
-            <p>Sign in to your account to continue</p>
-            <GoogleSignInButton
-              onClick={handleGoogleLogin}
-              pending={leaving}
-              disabled={isLoadingProviders || !googleProvider?.authUrl}
-            />
-          </CardContent>
-        </Card>
-      </Entrance>
-    </main>
+      </div>
+
+      <div className="relative mt-auto h-72 shrink-0 md:h-[42svh]">
+        <FarHills />
+        <div className="absolute top-2 left-[6%] w-32 md:-top-[34%] md:left-[52%] md:w-52 lg:left-[44%]">
+          <div data-leave>
+            <div data-whale>
+              <Whale className="w-full" />
+            </div>
+          </div>
+        </div>
+        <div
+          data-hush
+          className="absolute right-[8%] bottom-9 w-36 md:right-[14%] md:bottom-14 md:w-[min(17rem,34svh)]"
+        >
+          <Hush approved={leaving} className="w-full" />
+        </div>
+        <div data-near className="absolute inset-0">
+          <NearHill />
+        </div>
+      </div>
+    </section>
   );
 }

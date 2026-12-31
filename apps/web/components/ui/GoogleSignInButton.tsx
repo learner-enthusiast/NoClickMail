@@ -15,7 +15,7 @@ export function GoogleSignInButton({ onClick, disabled, pending }: GoogleSignInB
       type="button"
       onClick={onClick}
       disabled={disabled || pending}
-      className="cursor-pointer active:scale-[0.98] flex h-10 w-full items-center justify-center gap-3 rounded border border-[#747775] bg-white px-3 text-sm font-medium text-[#1f1f1f] transition hover:bg-[#f7f8f8] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#131314] dark:text-[#e3e3e3] dark:border-[#8e918f] dark:hover:bg-[#303030]"
+      className="cursor-pointer active:scale-[0.98] flex h-12 w-full items-center justify-center gap-3 rounded-md border border-[#747775] bg-white px-4 text-base font-medium text-[#1f1f1f] outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background hover:bg-[#f7f8f8] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#131314] dark:text-[#e3e3e3] dark:border-[#8e918f] dark:hover:bg-[#303030]"
     >
       {pending ? (
         <Loader2 className="size-[18px] animate-spin" />
