@@ -38,11 +38,12 @@ export const tRPCContext = initTRPC
 export const router = tRPCContext.router;
 
 const errorHandlerMiddleware = tRPCContext.middleware(async ({ next }) => {
-  try {
-    return await next();
-  } catch (err) {
-    throw toTRPCError(err);
+  // A failed step is returned, not thrown, with whatever it threw wrapped in a generic error.
+  const result = await next();
+  if (!result.ok && result.error.code === "INTERNAL_SERVER_ERROR" && result.error.cause) {
+    throw toTRPCError(result.error.cause);
   }
+  return result;
 });
 export const publicProcedure = tRPCContext.procedure.use(errorHandlerMiddleware);
 
