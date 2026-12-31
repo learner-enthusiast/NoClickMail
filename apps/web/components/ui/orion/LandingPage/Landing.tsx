@@ -36,7 +36,7 @@ const FAQS = [
   {
     question: "Will Orion send emails or invites without my approval?",
     answer:
-      "No. Drafts and calendar invites are prepared for you to review. Nothing leaves your account until you confirm it.",
+      "No. Drafts and calendar invites are prepared for you to review. Nothing leaves your account until you confirm it. The one exception is a booking page, if you switch it on: guests who pick a free time get their invitation right away.",
   },
   {
     question: "How does Orion connect to Gmail and Calendar?",
@@ -49,9 +49,14 @@ const FAQS = [
       "Orion only accesses what you authorize. While it’s open, it sends new inbox mail to OpenAI to sort it and write drafts, and keeps the short notes and drafts it makes. Your mail is not sold, and it is not used to train public models.",
   },
   {
+    question: "Can I use it with more than one Google account?",
+    answer:
+      "Yes. Add up to four more and switch between them from the bottom of the sidebar. Each one keeps its own inbox, calendar, rules and booking page.",
+  },
+  {
     question: "Can I stop using it at any time?",
     answer:
-      "Yes. You can remove Orion’s access from your Google Account permissions whenever you like.",
+      "Yes. In Settings you can disconnect Gmail or Calendar, or delete your Orion account and everything it stored. Your Google account and your mail stay as they are.",
   },
 ];
 

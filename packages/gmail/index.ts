@@ -223,13 +223,15 @@ class GmailService {
 
   private toDetail(msg: GmailMessage): GmailMessageDetailType {
     const { text, html } = this.extractBody(msg.payload);
+    const attachments = this.attachmentParts(msg.payload);
     return {
       ...this.toSummary(msg),
       cc: this.header(msg, "Cc"),
       replyTo: this.header(msg, "Reply-To"),
       messageIdHeader: this.header(msg, "Message-ID"),
       references: this.header(msg, "References"),
-      attachments: this.attachmentParts(msg.payload).map((part) => ({
+      attachmentNames: attachments.map((part) => part.filename!),
+      attachments: attachments.map((part) => ({
         partId: part.partId ?? "",
         filename: part.filename!,
         mimeType: part.mimeType ?? "application/octet-stream",

@@ -55,6 +55,8 @@ export const gmailMessageDetailModel = gmailMessageSummaryModel.extend({
       size: z.number().int(),
     }),
   ),
+  /** For browser tabs opened before `attachments` existed. Remove after the next release. */
+  attachmentNames: z.array(z.string()),
   /** How to leave this mailing list, if the sender offers a way. */
   unsubscribe: z.enum(["one_click", "email", "link"]).nullable(),
   bodyText: z.string().nullable(),

@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useAuth } from "~/components/ui/orion/authProvider";
 import { MAIL_CHANGED_EVENT } from "~/components/ui/orion/workspace/AssistantSync";
 import { API_BASE } from "~/lib/connect";
+import { getAccount } from "~/lib/account";
 import { trpc } from "~/trpc/client";
 
 /** Gmail sends several notifications for one change, so wait for them to settle. */
@@ -12,7 +15,9 @@ const SETTLE_MS = 1_500;
 const HIDDEN_GRACE_MS = 60_000;
 
 export function useRealtimeSync() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const userId = user?.id;
+  const router = useRouter();
   const utils = trpc.useUtils();
 
   useEffect(() => {
@@ -32,10 +37,30 @@ export function useRealtimeSync() {
     };
     const refreshCalendar = () => void utils.calendar.events.invalidate();
 
+    const refreshLater = async () => {
+      void utils.gmail.invalidate();
+      const items = await utils.later.list.fetch(undefined, { staleTime: 0 });
+      const failed = items.find((item) => item.kind === "send" && item.status === "failed");
+      if (!failed) return;
+      toast.error(`“${failed.subject || "(no subject)"}” wasn’t sent`, {
+        id: failed.id,
+        description: failed.error,
+        duration: Infinity,
+        action: { label: "See why", onClick: () => router.push("/dashboard/scheduled") },
+      });
+    };
+
+    /** Every account of this person reports here. Only the open one is on screen. */
+    const whenOpen = (refresh: () => unknown) => (event: MessageEvent<string>) => {
+      const { account } = JSON.parse(event.data) as { account?: string };
+      if (!account || account === (getAccount() ?? userId)) void refresh();
+    };
+
     const connect = () => {
       events = new EventSource(`${API_BASE}/events/stream`, { withCredentials: true });
-      events.addEventListener("gmail.inbox.changed", refreshMail);
-      events.addEventListener("calendar.events.changed", refreshCalendar);
+      events.addEventListener("gmail.inbox.changed", whenOpen(refreshMail));
+      events.addEventListener("calendar.events.changed", whenOpen(refreshCalendar));
+      events.addEventListener("later.changed", whenOpen(refreshLater));
       events.onerror = () => {
         dropped = true;
       };
@@ -70,5 +95,5 @@ export function useRealtimeSync() {
       clearTimeout(hiddenTimer);
       events?.close();
     };
-  }, [isAuthenticated, isLoading, utils]);
+  }, [isAuthenticated, isLoading, router, userId, utils]);
 }

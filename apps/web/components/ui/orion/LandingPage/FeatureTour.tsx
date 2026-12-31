@@ -5,10 +5,12 @@ import { gsap, prefersReducedMotion, useGSAP } from "~/lib/gsap";
 import { cn } from "~/lib/utils";
 import {
   AskDemo,
+  BookingDemo,
   BriefDemo,
   CalendarDemo,
   DraftDemo,
   FollowUpDemo,
+  LaterDemo,
   MeetingDemo,
   PanesDemo,
   RuleDemo,
@@ -28,6 +30,12 @@ const FEATURES = [
     name: "Nobody left hanging",
     text: "It remembers who still owes you an answer and what you promised to others. When it’s been too long, a polite nudge is ready to send.",
     Demo: FollowUpDemo,
+  },
+  {
+    id: "later",
+    name: "Send it, stop it, save it for later",
+    text: "Every email waits ten seconds in case you change your mind. Pick Monday morning and it goes out then, even with Orion closed. Snooze what you can’t deal with yet and it comes back when you can.",
+    Demo: LaterDemo,
   },
   {
     id: "brief",
@@ -60,6 +68,12 @@ const FEATURES = [
     Demo: CalendarDemo,
   },
   {
+    id: "booking",
+    name: "Meetings without the back and forth",
+    text: "Drop a few free times into an email, or share a link where people book one themselves. They only ever see when you’re free, never what’s in your calendar.",
+    Demo: BookingDemo,
+  },
+  {
     id: "workspace",
     name: "A workspace that folds",
     text: "Mail, calendar and assistant sit side by side. Drag the edges, close what you don’t need, and it’s all where you left it next time.",
@@ -74,6 +88,10 @@ const ALSO = [
   ["Chat with files", "Attach a PDF or an image and ask what’s inside."],
   ["Mention people", "Type @ to pull in someone you’ve written to."],
   ["Undo", "Archived something by mistake? Bring it straight back."],
+  ["Send any file", "Drop files into an email. Forwards keep their attachments."],
+  ["Leave a mailing list", "One click asks the sender to stop, and clears out the rest."],
+  ["Work and personal", "Add up to five Google accounts and switch between them."],
+  ["Leave when you like", "Disconnect Google or delete everything from Settings."],
   ["Live updates", "New mail and calendar changes show up on their own."],
   ["Phone, tablet, desktop", "The same Orion on every screen, in light or dark."],
 ];

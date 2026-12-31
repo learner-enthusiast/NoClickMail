@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlarmClock,
   Archive,
   ArrowLeft,
   ExternalLink,
   Forward,
   MailOpen,
-  Paperclip,
   Reply,
   ReplyAll,
   Trash2,
@@ -16,7 +16,7 @@ import {
 import { Avatar, AvatarFallback } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
 import { Skeleton } from "~/components/ui/skeleton";
-import { useAuth } from "~/components/ui/orion/authProvider";
+import { useAccounts } from "~/hooks/accounts";
 import {
   buildForward,
   buildReply,
@@ -32,8 +32,11 @@ import { trpc } from "~/trpc/client";
 import { OrionBelt } from "../workspace/OrionBelt";
 import { isTypingTarget, useWorkspace } from "../workspace/WorkspaceProvider";
 import { Entrance } from "../motion/Entrance";
+import { PickTime } from "../workspace/PickTime";
+import { Attachments } from "./Attachments";
 import { MailBody } from "./MailBody";
 import { ReplyAssist } from "./ReplyAssist";
+import { Unsubscribe } from "./Unsubscribe";
 
 export type MailFolderKind = "inbox" | "sent" | "drafts" | "trash" | "label";
 
@@ -42,6 +45,7 @@ export type MailReaderProps = {
   folder: MailFolderKind;
   onBack: () => void;
   onArchive?: () => void;
+  onSnooze?: (until: Date) => void;
   onTrash?: () => void;
   onRestore?: () => void;
   onDeleteForever?: () => void;
@@ -80,6 +84,7 @@ export function MailReader({
   folder,
   onBack,
   onArchive,
+  onSnooze,
   onTrash,
   onRestore,
   onDeleteForever,
@@ -87,7 +92,8 @@ export function MailReader({
   alwaysBack = false,
 }: MailReaderProps) {
   const isDraft = folder === "drafts";
-  const { user } = useAuth();
+  const ownEmail = useAccounts().current?.email ?? undefined;
+  const [snoozing, setSnoozing] = useState(false);
   const { startDraft, askOrion, setOpenMail } = useWorkspace();
 
   const thread = trpc.gmail.thread.useQuery(
@@ -106,7 +112,7 @@ export function MailReader({
     latest &&
     (latest.sent
       ? splitAddresses(latest.cc).length > 0
-      : otherRecipients(latest, user?.email).length > 0),
+      : otherRecipients(latest, ownEmail).length > 0),
   );
 
   const subject = summary.subject || "(no subject)";
@@ -117,7 +123,7 @@ export function MailReader({
   }, [isDraft, setOpenMail, subject, summary.from, summary.id]);
 
   function reply(all: boolean) {
-    if (latest) startDraft(buildReply(latest, { all, ownEmail: user?.email }));
+    if (latest) startDraft(buildReply(latest, { all, ownEmail }));
   }
   function forward() {
     if (latest) startDraft(buildForward(latest));
@@ -128,6 +134,7 @@ export function MailReader({
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event)) return;
       if (event.key === "r") reply(false);
+      else if (event.key === "h" && onSnooze) setSnoozing(true);
       else if (event.key === "a" && canReplyAll) reply(true);
       else if (event.key === "f") forward();
       else return;
@@ -149,6 +156,21 @@ export function MailReader({
           <ToolbarButton label="Archive" shortcut="E" onClick={onArchive}>
             <Archive />
           </ToolbarButton>
+        )}
+        {onSnooze && (
+          <>
+            <ToolbarButton label="Snooze" shortcut="H" onClick={() => setSnoozing(true)}>
+              <AlarmClock />
+            </ToolbarButton>
+            <PickTime
+              open={snoozing}
+              onOpenChange={setSnoozing}
+              title="Snooze until"
+              description="It leaves your inbox and comes back unread."
+              action="Snooze"
+              onPick={onSnooze}
+            />
+          </>
         )}
         {onRestore && (
           <ToolbarButton label="Restore from trash" onClick={onRestore}>
@@ -194,6 +216,10 @@ export function MailReader({
           <h1 className="text-xl leading-snug font-semibold tracking-tight text-balance break-words">
             {subject}
           </h1>
+
+          {!isDraft && latest?.unsubscribe && folder !== "trash" && (
+            <Unsubscribe message={latest} />
+          )}
 
           {isPending && (
             <div className="mt-6 space-y-3" aria-label="Loading email">
@@ -298,24 +324,8 @@ function ThreadMessage({ message, startOpen }: { message: MailDetail; startOpen:
       {open && (
         <div className="pt-5">
           <MailBody message={message} />
-          {message.attachmentNames.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-              {message.attachmentNames.map((name, index) => (
-                <span key={`${name}-${index}`} className="flex items-center gap-1.5">
-                  <Paperclip className="size-4 text-muted-foreground" />
-                  {name}
-                </span>
-              ))}
-              <a
-                href={`https://mail.google.com/mail/#all/${message.threadId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline underline-offset-4"
-              >
-                Open in Gmail to download
-              </a>
-            </div>
-          )}
+          {/* A draft is listed by its own id, which can't be used to fetch its files. */}
+          <Attachments messageId={message.draft ? null : message.id} files={message.attachments} />
         </div>
       )}
     </section>

@@ -3,6 +3,9 @@ import type { RouterOutputs } from "@repo/trpc/client";
 export type MailSummary = RouterOutputs["gmail"]["inbox"]["messages"][number];
 export type MailDetail = RouterOutputs["gmail"]["thread"]["messages"][number];
 
+export type MailAttachment = MailDetail["attachments"][number];
+export type ForwardedFile = MailAttachment & { messageId: string };
+
 export type ComposeDraft = {
   to: string;
   cc: string;
@@ -11,8 +14,9 @@ export type ComposeDraft = {
   threadId?: string;
   inReplyTo?: string;
   references?: string;
-  /** Files on the original message that a forward will not include. */
-  droppedAttachments?: string[];
+  files?: File[];
+  /** Attachments of the email being forwarded. The server copies them, so they aren't downloaded. */
+  forwarded?: ForwardedFile[];
 };
 
 export const EMPTY_DRAFT: ComposeDraft = { to: "", cc: "", subject: "", body: "" };
@@ -117,7 +121,7 @@ export function buildForward(message: MailDetail): ComposeDraft {
     ...EMPTY_DRAFT,
     subject: withPrefix("Fwd", message.subject),
     body: `\n\n${header}\n\n${plainText(message)}`,
-    droppedAttachments: message.attachmentNames,
+    forwarded: message.attachments.map((file) => ({ ...file, messageId: message.id })),
   };
 }
 
@@ -138,4 +142,34 @@ export function prepareEmailHtml(html: string): string {
      <style>body{margin:0;font:15px/1.55 system-ui,sans-serif;color:#17212b;overflow-wrap:break-word}img{max-width:100%;height:auto}</style>`,
   );
   return `<!doctype html>${doc.documentElement.outerHTML}`;
+}
+
+/** Gmail's limit is 25 MB once encoded, which leaves this much for the files themselves. */
+export const MAX_ATTACHMENT_BYTES = 18 * 1024 * 1024;
+
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export async function toBase64(file: File): Promise<string> {
+  const url = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error(`“${file.name}” couldn’t be read. Attach it again.`));
+    reader.readAsDataURL(file);
+  });
+  return url.slice(url.indexOf(",") + 1);
+}
+
+export function saveFile(file: { filename: string; data: string }) {
+  const bytes = Uint8Array.from(atob(file.data), (char) => char.charCodeAt(0));
+  // Never opened in the page: an attached web page could otherwise run as part of Orion.
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

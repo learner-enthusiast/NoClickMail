@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import React, { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import type { RouterOutputs } from "@repo/trpc/client";
 import { trpc } from "~/trpc/client";
+import { setAccount } from "~/lib/account";
 import { clearCsrfCookieClient } from "~/lib/clear-csrf-cookie";
 
 type User = RouterOutputs["auth"]["me"];
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await logoutMutation.mutateAsync();
     } finally {
       clearCsrfCookieClient();
+      setAccount(null);
       utils.auth.me.reset();
       await utils.auth.me.invalidate();
       router.replace("/");

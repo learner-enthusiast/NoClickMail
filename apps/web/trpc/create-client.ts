@@ -1,4 +1,5 @@
 import { httpBatchLink, httpBatchStreamLink, splitLink } from "@repo/trpc/client";
+import { getAccount } from "~/lib/account";
 import { agentAbort } from "~/lib/agent-abort";
 import { env } from "~/env.js";
 
@@ -14,7 +15,11 @@ const sharedLinkOptions = {
   url: trpcUrl,
   headers() {
     const csrf = getCsrfToken();
-    return csrf ? { "x-csrf-token": csrf } : {};
+    const account = getAccount();
+    return {
+      ...(csrf && { "x-csrf-token": csrf }),
+      ...(account && { "x-orion-account": account }),
+    };
   },
   fetch(url: RequestInfo | URL, options?: RequestInit) {
     return fetch(url, {

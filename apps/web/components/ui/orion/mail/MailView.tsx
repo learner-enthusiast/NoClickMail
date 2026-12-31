@@ -23,6 +23,7 @@ import { cn } from "~/lib/utils";
 import { SidePane } from "../workspace/SidePane";
 import { isTypingTarget, useListPane } from "../workspace/WorkspaceProvider";
 import { MailList } from "./MailList";
+import { formatWhen } from "../workspace/PickTime";
 import { type MailFolderKind, MailReader } from "./MailReader";
 
 export type MailViewProps = {
@@ -111,6 +112,17 @@ function MailFolder({
       );
     } catch {
       toast.error("Couldn’t archive the email");
+    }
+  }
+
+  async function snooze(message: MailSummary, until: Date) {
+    advanceFrom(message);
+    try {
+      await collapseRow(message.id);
+      const bringBack = await actions.snooze(message, until);
+      undoable(`Snoozed until ${formatWhen(until)}`, bringBack);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn’t snooze the email");
     }
   }
 
@@ -294,6 +306,7 @@ function MailFolder({
             folder={folder}
             onBack={() => setSelected(null)}
             onArchive={canArchive ? () => void archive(selected) : undefined}
+            onSnooze={canArchive ? (until) => void snooze(selected, until) : undefined}
             onTrash={canTrash ? () => void trash(selected) : undefined}
             onRestore={folder === "trash" ? () => void restore(selected) : undefined}
             onDeleteForever={

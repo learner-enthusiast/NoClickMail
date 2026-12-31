@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import {
   Calendar,
+  CalendarClock,
   CircleHelp,
   FileText,
   Inbox,
@@ -87,6 +88,12 @@ function CommandList() {
       },
       { id: "rules", label: "Go to Rules", icon: ListFilter, run: go("/dashboard/rules") },
       { id: "drafts", label: "Go to Drafts", icon: FileText, run: go("/dashboard/drafts") },
+      {
+        id: "scheduled",
+        label: "Go to Scheduled",
+        icon: CalendarClock,
+        run: go("/dashboard/scheduled"),
+      },
       { id: "sent", label: "Go to Sent", icon: Send, run: go("/dashboard/sent") },
       { id: "trash", label: "Go to Trash", icon: Trash2, run: go("/dashboard/trash") },
       { id: "settings", label: "Go to Settings", icon: Settings, run: go("/dashboard/settings") },

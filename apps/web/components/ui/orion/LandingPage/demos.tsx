@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, MousePointer2, Search, Video } from "lucide-react";
+import { AlarmClock, CalendarClock, Check, MousePointer2, Search, Send, Video } from "lucide-react";
 import { gsap, prefersReducedMotion, useGSAP } from "~/lib/gsap";
 import { cn } from "~/lib/utils";
 import { OrionBelt } from "../workspace/OrionBelt";
@@ -526,6 +526,166 @@ export function PanesDemo() {
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+const WAYS = {
+  Send: { icon: Send, said: "Email sent", undone: "Back in your hands. Nothing went out." },
+  "Send later": {
+    icon: CalendarClock,
+    said: "Goes out Monday, 8 AM",
+    undone: "Not sent. It’s in Drafts.",
+  },
+  Snooze: {
+    icon: AlarmClock,
+    said: "Back in your inbox tomorrow, 8 AM",
+    undone: "Straight back in your inbox.",
+  },
+} as const;
+
+export function LaterDemo() {
+  const [way, setWay] = useState<keyof typeof WAYS>("Send");
+  const [undone, setUndone] = useState(false);
+  const scene = useScene((timeline) => {
+    timeline
+      .from("[data-in=mail]", { x: -30, opacity: 0, duration: 0.45 })
+      .from("[data-in=ways] > *", {
+        scale: 0.7,
+        opacity: 0,
+        duration: 0.3,
+        stagger: 0.09,
+        ease: "back.out(2)",
+      });
+  });
+  const bar = useRef<HTMLDivElement>(null);
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || undone) return;
+      gsap.from(bar.current, { y: 16, opacity: 0, duration: 0.35, ease: "back.out(1.8)" });
+      gsap.fromTo("[data-time]", { scaleX: 1 }, { scaleX: 0, duration: 9, ease: "none" });
+    },
+    { scope: bar, dependencies: [way, undone], revertOnUpdate: true },
+  );
+  return (
+    <div ref={scene}>
+      <div data-in="mail" className="rounded-lg bg-muted px-4 py-3 text-sm leading-relaxed">
+        <p className="font-medium">To Dev, about the website quote</p>
+        Just checking you saw this. Happy to talk it through.
+      </div>
+      <div data-in="ways" role="group" aria-label="What to do" className="mt-4 flex flex-wrap gap-2">
+        {(Object.keys(WAYS) as (keyof typeof WAYS)[]).map((name) => {
+          const Icon = WAYS[name].icon;
+          return (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={way === name}
+              className={cn(CHIP, "flex items-center gap-2")}
+              onClick={() => {
+                setWay(name);
+                setUndone(false);
+              }}
+            >
+              <Icon className="size-4" />
+              {name}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        ref={bar}
+        aria-live="polite"
+        className="relative mt-6 flex min-h-12 items-center justify-between gap-4 overflow-hidden rounded-md border border-border bg-background px-4 text-sm"
+      >
+        {undone ? WAYS[way].undone : WAYS[way].said}
+        {!undone && (
+          <>
+            <button
+              type="button"
+              onClick={() => setUndone(true)}
+              className="cursor-pointer rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Undo
+            </button>
+            <span
+              data-time
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary"
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const OPEN_TIMES = {
+  "Tue 5": ["9:00", "9:30", "14:00", "16:30"],
+  "Wed 6": ["10:00", "11:30", "15:00"],
+  "Fri 8": ["9:30", "13:00", "13:30", "17:00"],
+};
+
+export function BookingDemo() {
+  const [day, setDay] = useState<keyof typeof OPEN_TIMES>("Tue 5");
+  const [time, setTime] = useState<string | null>(null);
+  const scene = useScene((timeline) => {
+    timeline
+      .from("[data-in=link]", { opacity: 0, y: 14, duration: 0.4 })
+      .from("[data-in=days] > *", { opacity: 0, y: 18, duration: 0.35, stagger: 0.08 })
+      .from("[data-in=times] > *", {
+        scale: 0.7,
+        opacity: 0,
+        duration: 0.3,
+        stagger: 0.06,
+        ease: "back.out(2)",
+      });
+  });
+  return (
+    <div ref={scene}>
+      <p data-in="link" className="text-sm">
+        <span className="text-muted-foreground">Pick a time that suits you: </span>
+        <span className="text-primary underline underline-offset-4">orion/book/asha</span>
+      </p>
+      <div data-in="days" role="group" aria-label="Day" className="mt-5 flex flex-wrap gap-2">
+        {(Object.keys(OPEN_TIMES) as (keyof typeof OPEN_TIMES)[]).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={day === name}
+            className={CHIP}
+            onClick={() => {
+              setDay(name);
+              setTime(null);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div data-in="times" role="group" aria-label="Time" className="mt-3 flex flex-wrap gap-2">
+        {OPEN_TIMES[day].map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={time === name}
+            className={cn(CHIP, "tabular-nums")}
+            onClick={() => setTime(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <p aria-live="polite" className="mt-5 flex min-h-6 items-center gap-2 text-sm">
+        {time ? (
+          <>
+            <Check className="size-4 shrink-0 text-chart-5" />
+            Booked for {day} at {time}. You both get the invitation and a Meet link.
+          </>
+        ) : (
+          <span className="text-muted-foreground">Try it: choose a time as your guest would.</span>
+        )}
+      </p>
     </div>
   );
 }

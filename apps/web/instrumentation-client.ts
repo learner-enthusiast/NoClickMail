@@ -8,7 +8,8 @@ if (dsn) {
     dsn,
     environment: process.env.NODE_ENV ?? "development",
     tracesSampleRate: isDev ? 1.0 : 0.1,
-    integrations: [Sentry.replayIntegration()],
+    // Opened emails are shown in a frame. Keep them out of recordings altogether.
+    integrations: [Sentry.replayIntegration({ block: ["iframe"] })],
     replaysSessionSampleRate: 0.1,
     replaysOnErrorSampleRate: 1.0,
   });

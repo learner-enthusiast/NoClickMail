@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import type { RouterOutputs } from "@repo/trpc/client";
-import { useAuth } from "~/components/ui/orion/authProvider";
+import { useAccounts } from "~/hooks/accounts";
 import { useWorkspace } from "~/components/ui/orion/workspace/WorkspaceProvider";
 import { buildReply, type MailDetail } from "~/lib/mail";
 import { trpc } from "~/trpc/client";
@@ -13,17 +13,17 @@ export type Brief = RouterOutputs["assistant"]["brief"];
 /** Put a prepared reply into the compose window, addressed and quoted like any other reply. */
 export function useOpenDraft() {
   const utils = trpc.useUtils();
-  const { user } = useAuth();
+  const ownEmail = useAccounts().current?.email ?? undefined;
   const { startDraft } = useWorkspace();
   const { mutateAsync: write } = trpc.assistant.draft.useMutation();
   const [openingId, setOpeningId] = useState<string | null>(null);
 
   const compose = useCallback(
     (message: MailDetail, text: string) => {
-      const reply = buildReply(message, { all: false, ownEmail: user?.email });
+      const reply = buildReply(message, { all: false, ownEmail });
       startDraft({ ...reply, body: `${text}${reply.body}` });
     },
-    [startDraft, user?.email],
+    [startDraft, ownEmail],
   );
 
   const openDraft = useCallback(

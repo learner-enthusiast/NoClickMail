@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Calendar,
+  CalendarClock,
   Inbox,
   MessageCircle,
   DraftingCompass,
@@ -59,6 +60,13 @@ const FEATURES = [
     href: "/dashboard/drafts",
   },
   {
+    icon: CalendarClock,
+    title: "Scheduled",
+    description:
+      "Emails set to go out later and emails you snoozed. Use the arrow beside Send to pick a time, or press H on an email to snooze it.",
+    href: "/dashboard/scheduled",
+  },
+  {
     icon: Trash,
     title: "Trash",
     description:
@@ -112,6 +120,22 @@ const FAQ = [
   {
     q: "When do rules and sorting run?",
     a: "When you open Orion, and when new mail arrives while it's open. Nothing runs while it's closed.",
+  },
+  {
+    q: "How long can I undo sending?",
+    a: "Nine seconds, from the message at the bottom of the screen. Orion holds every email that long before it goes out.",
+  },
+  {
+    q: "How do I share times I'm free?",
+    a: "In a new email, use the calendar button to add free times as text. For a link people can book from, set up a booking page in Settings.",
+  },
+  {
+    q: "Can I add another Google account?",
+    a: "Yes. Click your name at the bottom of the sidebar and choose Add a Google account. You can add four.",
+  },
+  {
+    q: "How do I leave?",
+    a: "Settings has Disconnect beside Gmail and Calendar, and Delete account at the bottom.",
   },
   {
     q: "Can I hide the panels?",

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/react-query";
 import type { RouterInputs, RouterOutputs } from "@repo/trpc/client";
+import { MAIL_CHANGED_EVENT } from "~/components/ui/orion/workspace/AssistantSync";
 import type { MailSummary } from "~/lib/mail";
 import { trpc } from "~/trpc/client";
 
@@ -143,6 +144,8 @@ export function useMailActions() {
   const { mutateAsync: markRead } = trpc.gmail.markMessageRead.useMutation();
   const { mutateAsync: archive } = trpc.gmail.archiveMessage.useMutation();
   const { mutateAsync: remove } = trpc.gmail.deleteMessage.useMutation();
+  const { mutateAsync: snooze } = trpc.later.snooze.useMutation();
+  const { mutateAsync: cancelLater } = trpc.later.cancel.useMutation();
   const { mutateAsync: restore } = trpc.gmail.restoreMessage.useMutation();
 
   const refreshLists = useCallback(
@@ -189,6 +192,32 @@ export function useMailActions() {
           () => archive({ id, archived: true }),
           ["inbox", "listByCategory", "triage"],
         ),
+      /** Out of the inbox until then. Resolves to a function that brings it straight back. */
+      snooze: async (message: MailSummary, until: Date) => {
+        const { id, threadId, subject, from } = message;
+        let itemId = "";
+        await optimistic(
+          id,
+          () => null,
+          async () => {
+            const item = await snooze({
+              threadId,
+              messageId: id,
+              subject: (subject ?? "").slice(0, 500),
+              person: (from ?? "").slice(0, 500),
+              until: until.toISOString(),
+            });
+            itemId = item.id;
+          },
+          ["inbox", "listByCategory", "triage"],
+        );
+        void utils.later.list.invalidate();
+        return async () => {
+          await cancelLater({ id: itemId });
+          await Promise.all([refreshLists(), utils.later.list.invalidate()]);
+          window.dispatchEvent(new Event(MAIL_CHANGED_EVENT));
+        };
+      },
       unarchive: async (id: string) => {
         await archive({ id, archived: false });
         await refreshLists();
@@ -218,5 +247,5 @@ export function useMailActions() {
           () => remove({ id, permanent: !isDraft, isDraft }),
         ),
     };
-  }, [archive, markRead, queryClient, refreshLists, remove, restore, utils]);
+  }, [archive, cancelLater, markRead, queryClient, refreshLists, remove, restore, snooze, utils]);
 }

@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import { type ComposeDraft, EMPTY_DRAFT } from "~/lib/mail";
 
@@ -29,6 +37,8 @@ type WorkspaceValue = {
   draft: ComposeDraft | null;
   composeOpen: boolean;
   startDraft: (draft?: ComposeDraft) => void;
+  /** Whether an email is being written right now, readable from a callback made earlier. */
+  hasDraft: () => boolean;
   updateDraft: (changes: Partial<ComposeDraft>) => void;
   minimizeCompose: () => void;
   discardDraft: () => void;
@@ -72,18 +82,24 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   );
   const clearQueuedPrompt = useCallback(() => setQueuedPrompt(null), []);
 
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+  const hasDraft = useCallback(() => draftRef.current !== null, []);
+
   const startDraft = useCallback(
     (next?: ComposeDraft) => {
       setComposeOpen(true);
-      if (draft && next) {
+      if (draftRef.current && next) {
         toast.message("You already have an email in progress", {
           description: "Send or discard it before starting another.",
         });
         return;
       }
-      if (!draft) setDraft(next ?? EMPTY_DRAFT);
+      setDraft((current) => current ?? next ?? EMPTY_DRAFT);
     },
-    [draft],
+    [],
   );
   const updateDraft = useCallback(
     (changes: Partial<ComposeDraft>) =>
@@ -96,7 +112,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setComposeOpen(false);
   }, []);
 
-  const hasText = Boolean(draft && (draft.to || draft.subject || draft.body.trim()));
+  const hasText = Boolean(
+    draft && (draft.to || draft.subject || draft.body.trim() || draft.files?.length),
+  );
   useEffect(() => {
     if (!hasText) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -122,6 +140,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       draft,
       composeOpen,
       startDraft,
+      hasDraft,
       updateDraft,
       minimizeCompose,
       discardDraft,
@@ -141,6 +160,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       draft,
       composeOpen,
       startDraft,
+      hasDraft,
       updateDraft,
       minimizeCompose,
       discardDraft,

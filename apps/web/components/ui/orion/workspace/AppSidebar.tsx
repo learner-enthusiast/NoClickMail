@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Calendar,
+  CalendarClock,
   CircleHelp,
   FileText,
   Inbox,
@@ -20,9 +21,7 @@ import {
   Tag,
   Trash2,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Button } from "~/components/ui/button";
-import { useAuth } from "~/components/ui/orion/authProvider";
 import { corsairPendingApprovals } from "~/hooks/corsair-approvals.ts";
 import { gmailListLabels } from "~/hooks/gmail";
 import { FIRST_PAGE } from "~/hooks/gmail/lists";
@@ -30,6 +29,7 @@ import { gsap, prefersReducedMotion, useGSAP } from "~/lib/gsap";
 import { cn } from "~/lib/utils";
 import { trpc } from "~/trpc/client";
 import { OrionLogo } from "../OrionLogo";
+import { AccountSwitcher } from "./AccountSwitcher";
 import { useWorkspace } from "./WorkspaceProvider";
 
 function NavItem({
@@ -123,12 +123,12 @@ function NavGroup({
 }
 
 export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { user } = useAuth();
   const { draft, startDraft, setCommandOpen } = useWorkspace();
   const { data: labelData } = gmailListLabels();
   const { data: pendingApprovals } = corsairPendingApprovals({ page: 1, pageSize: 1 });
 
   const { data: triage } = trpc.assistant.triage.useQuery({ category: "needs_reply" });
+  const { data: later } = trpc.later.list.useQuery();
   const utils = trpc.useUtils();
 
   // Highlight the clicked page at once instead of when it has finished loading.
@@ -223,6 +223,13 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
           />
           <NavItem
             {...nav}
+            href="/dashboard/scheduled"
+            label="Scheduled"
+            icon={CalendarClock}
+            count={later?.length}
+          />
+          <NavItem
+            {...nav}
             href="/dashboard/sent"
             label="Sent"
             icon={Send}
@@ -257,17 +264,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
           <NavItem {...nav} href="/dashboard/help" label="Help" icon={CircleHelp} />
           <NavItem {...nav} href="/dashboard/settings" label="Settings" icon={Settings} />
         </NavGroup>
-        {user && (
-          <div className="flex items-center gap-2.5 px-3 pt-2">
-            <Avatar className="size-6">
-              {user.profileImageUrl && <AvatarImage src={user.profileImageUrl} alt="" />}
-              <AvatarFallback className="bg-sidebar-accent text-xs">
-                {user.fullName?.charAt(0) ?? "?"}
-              </AvatarFallback>
-            </Avatar>
-            <span className="truncate text-sm text-muted-foreground">{user.fullName}</span>
-          </div>
-        )}
+        <AccountSwitcher />
       </div>
     </div>
   );

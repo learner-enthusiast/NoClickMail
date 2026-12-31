@@ -49,6 +49,27 @@ export default function PrivacyPolicyPage() {
         We automatically collect standard server logs, including IP address, browser type, request
         timestamps, and error diagnostics. We use cookies for authentication and CSRF protection.
       </p>
+      <p>
+        When something breaks, an error report goes to Sentry. It can include your IP address,
+        browser, the page you were on and the address of the request that failed. For about one
+        visit in ten, and whenever an error happens, Sentry also records how the page was used, such
+        as clicks and page changes. Text and images are hidden in these recordings, and the
+        contents of an open email are left out.
+      </p>
+      <h3>Scheduled and snoozed email</h3>
+      <p>
+        An email you send waits as a draft in your own Gmail until it goes out. We store when to
+        send it, who it is to and its subject, not its text or attachments. For a snoozed email we
+        store the sender, the subject and when to bring it back.
+      </p>
+      <h3>Booking pages</h3>
+      <p>
+        If you turn on a booking page, anyone with its link can see your name, the meeting title and
+        the times you are free. People who book give us their name, email address and an optional
+        note, which go into the event in the host&apos;s Google Calendar. We keep the email address
+        and time of each booking to limit misuse, and delete them the next time someone books after
+        a day has passed, or when the host&apos;s account is deleted.
+      </p>
 
       <h2>2. How we use your information</h2>
       <p>We use collected information to:</p>
@@ -65,7 +86,8 @@ export default function PrivacyPolicyPage() {
       </ul>
       <p>
         We do not sell your personal information. Orion does not send email or create calendar
-        events on your behalf without your explicit action. Rules you turn on can archive, label,
+        events on your behalf without your explicit action, which includes scheduling an email,
+        unsubscribing from a list by email, or turning on a booking page that lets others book you. Rules you turn on can archive, label,
         star or mark mail as read, and never send or delete it.
       </p>
 
@@ -81,6 +103,14 @@ export default function PrivacyPolicyPage() {
           drafting while Orion is open
         </li>
         <li>
+          <strong>Sentry</strong> — error reports and recordings of how pages are used, with text
+          hidden
+        </li>
+        <li>
+          <strong>Mem0</strong> — facts the assistant remembers from your chats, when that is
+          switched on
+        </li>
+        <li>
           <strong>Hosting and database providers</strong> — application infrastructure and data
           storage
         </li>
@@ -94,9 +124,11 @@ export default function PrivacyPolicyPage() {
       <h2>4. Data retention</h2>
       <p>
         We retain account and connection data for as long as your account is active. Chat history
-        and cached mail metadata are retained to provide the service. You may request deletion of
-        your account by contacting us; upon deletion, we will remove or anonymize personal data
-        within a reasonable period, except where retention is required by law.
+        and cached mail metadata are retained to provide the service. Disconnecting Gmail in
+        Settings deletes what Orion worked out from your mail. Deleting your account in Settings
+        deletes your data from our database right away, including chats, rules, bookings and stored
+        Google logins, and asks the services above to delete the files and memories they hold for
+        you. Server logs and error reports expire on their own.
       </p>
 
       <h2>5. Security</h2>
@@ -110,7 +142,8 @@ export default function PrivacyPolicyPage() {
       <h2>6. Your rights and choices</h2>
       <p>Depending on your location, you may have the right to:</p>
       <ul>
-        <li>Access, correct, or delete personal data we hold about you</li>
+        <li>Access or correct personal data we hold about you</li>
+        <li>Delete your account and its data yourself, in Orion settings</li>
         <li>
           Revoke Google access at any time via your Google Account permissions or Orion settings
         </li>
