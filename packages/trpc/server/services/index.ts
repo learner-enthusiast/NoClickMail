@@ -1,4 +1,5 @@
 import {
+  AssistantService,
   CalendarService,
   ChatService,
   CorsairAgent,
@@ -13,6 +14,7 @@ import {
 export const userService = new UserService();
 export const gmailService = new GmailService();
 export const calendarService = new CalendarService();
+export const assistantService = new AssistantService(gmailService, calendarService);
 export { CorsairAgent };
 export const chatService = new ChatService();
 export const ragService = new RagService();

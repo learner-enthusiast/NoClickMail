@@ -11,6 +11,7 @@
     "typescript": "^5.9.3"
   },
   "dependencies": {
+    "@repo/assistant": "workspace:*",
     "@repo/calendar": "workspace:*",
     "@repo/chat": "workspace:*",
     "@repo/clients": "workspace:*",

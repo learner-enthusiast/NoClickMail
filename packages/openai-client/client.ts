@@ -93,6 +93,7 @@ export async function completeChat(
   }
 
   const json = await openAiFetch<ChatCompletionResponse>(OPENAI_CHAT_URL, body, input.signal);
+  input.onUsage?.(json.usage?.total_tokens ?? 0);
   const raw = json.choices?.[0]?.message?.content;
 
   if (!raw?.trim()) {

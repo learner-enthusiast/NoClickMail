@@ -5,6 +5,8 @@ import type { MailSummary } from "~/lib/mail";
 import { trpc } from "~/trpc/client";
 
 const PAGE_SIZE = 25;
+/** The request every folder starts with. Prefetching must use the same one to be of any use. */
+export const FIRST_PAGE = { maxResults: PAGE_SIZE, pageToken: undefined, q: undefined };
 /** Push updates arrive over SSE; this is the fallback when that connection is down. */
 const LIST_STALE_MS = 60_000;
 
@@ -15,7 +17,8 @@ type ListProcedure =
   | "listDraftMessages"
   | "listTrash"
   | "listByCategory"
-  | "listByLabel";
+  | "listByLabel"
+  | "triage";
 
 const LIST_PROCEDURES: ListProcedure[] = [
   "inbox",
@@ -24,12 +27,15 @@ const LIST_PROCEDURES: ListProcedure[] = [
   "listTrash",
   "listByCategory",
   "listByLabel",
+  "triage",
 ];
 
 export type MailSource =
   | { kind: "inbox" | "sent" | "drafts" | "trash" }
   | { kind: "category"; category: RouterInputs["gmail"]["listByCategory"]["category"] }
-  | { kind: "label"; labelId: string };
+  | { kind: "label"; labelId: string }
+  /** Sorted by Orion rather than by Gmail. */
+  | { kind: "triage"; category: RouterInputs["assistant"]["triage"]["category"] };
 
 /** Loads a folder page by page. Render it with a `key` per source so paging starts over. */
 export function useMailList(source: MailSource, q?: string) {
@@ -52,6 +58,11 @@ export function useMailList(source: MailSource, q?: string) {
           return t.gmail.listByCategory({ ...input, category: source.category }, options);
         case "label":
           return t.gmail.listByLabel({ ...input, labelId: source.labelId }, options);
+        case "triage":
+          // Refreshed after each sort. Gmail's own changes are not in it until then.
+          return t.assistant.triage({ category: source.category }) as unknown as ReturnType<
+            typeof t.gmail.inbox
+          >;
       }
     }),
   );
@@ -93,7 +104,9 @@ type Snapshot = [QueryKey, MailPage | undefined][];
 function isListQuery(queryKey: QueryKey, procedures: ListProcedure[]) {
   const path = queryKey[0];
   return (
-    Array.isArray(path) && path[0] === "gmail" && procedures.includes(path[1] as ListProcedure)
+    Array.isArray(path) &&
+    (path[0] === "gmail" || path[0] === "assistant") &&
+    procedures.includes(path[1] as ListProcedure)
   );
 }
 
@@ -104,17 +117,21 @@ function patchLists(
   patch: (message: MailSummary) => MailSummary | null,
   procedures = LIST_PROCEDURES,
 ): Snapshot {
-  const filter = { predicate: (query: { queryKey: QueryKey }) => isListQuery(query.queryKey, procedures) };
+  const filter = {
+    predicate: (query: { queryKey: QueryKey }) => isListQuery(query.queryKey, procedures),
+  };
   const snapshot = queryClient.getQueriesData<MailPage>(filter);
-  queryClient.setQueriesData<MailPage>(filter, (page) =>
-    page && {
-      ...page,
-      messages: page.messages.flatMap((message) => {
-        if (message.id !== id) return [message];
-        const next = patch(message);
-        return next ? [next] : [];
-      }),
-    },
+  queryClient.setQueriesData<MailPage>(
+    filter,
+    (page) =>
+      page && {
+        ...page,
+        messages: page.messages.flatMap((message) => {
+          if (message.id !== id) return [message];
+          const next = patch(message);
+          return next ? [next] : [];
+        }),
+      },
   );
   return snapshot;
 }
@@ -166,25 +183,40 @@ export function useMailActions() {
           },
         ),
       archive: (id: string) =>
-        optimistic(id, () => null, () => archive({ id, archived: true }), [
-          "inbox",
-          "listByCategory",
-        ]),
+        optimistic(
+          id,
+          () => null,
+          () => archive({ id, archived: true }),
+          ["inbox", "listByCategory", "triage"],
+        ),
       unarchive: async (id: string) => {
         await archive({ id, archived: false });
         await refreshLists();
       },
       trash: (id: string) =>
-        optimistic(id, () => null, async () => {
-          await remove({ id, permanent: false, isDraft: false });
-          void utils.gmail.listTrash.invalidate();
-        }),
+        optimistic(
+          id,
+          () => null,
+          async () => {
+            await remove({ id, permanent: false, isDraft: false });
+            void utils.gmail.listTrash.invalidate();
+          },
+        ),
       restore: async (id: string) => {
-        await optimistic(id, () => null, () => restore({ id }), ["listTrash"]);
+        await optimistic(
+          id,
+          () => null,
+          () => restore({ id }),
+          ["listTrash"],
+        );
         await refreshLists();
       },
       deleteForever: (id: string, isDraft: boolean) =>
-        optimistic(id, () => null, () => remove({ id, permanent: !isDraft, isDraft })),
+        optimistic(
+          id,
+          () => null,
+          () => remove({ id, permanent: !isDraft, isDraft }),
+        ),
     };
   }, [archive, markRead, queryClient, refreshLists, remove, restore, utils]);
 }

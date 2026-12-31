@@ -1,6 +1,7 @@
 import { router } from "./trpc";
 
 import { healthRouter } from "./routes/health/route";
+import { assistantRouter } from "./routes/assistant/route";
 import { authRouter } from "./routes/auth/route";
 import { connectionsRouter } from "./routes/connections/route";
 import { gmailRouter } from "./routes/gmail/route";
@@ -10,6 +11,7 @@ import { corsairApprovalsRouter } from "./routes/corsair-approvals/route";
 
 export const serverRouter = router({
   health: healthRouter,
+  assistant: assistantRouter,
   auth: authRouter,
   connections: connectionsRouter,
   gmail: gmailRouter,

@@ -27,6 +27,7 @@ export type { CorsairConnectionStatus, OAuthIntegrationName } from "@repo/corsai
 
 export { default as UserService } from "@repo/user";
 export { default as GmailService } from "@repo/gmail";
+export { default as AssistantService } from "@repo/assistant";
 export { default as CalendarService } from "@repo/calendar";
 export { default as ChatService, presignMessageAttachmentUrls } from "@repo/chat";
 export { default as RagService } from "@repo/rag";

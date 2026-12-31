@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalPageLayout title="Privacy Policy" lastUpdated="June 18, 2026">
+    <LegalPageLayout title="Privacy Policy" lastUpdated="December 31, 2026">
       <p>
-        Orion (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the Orion web application
-        at orion.arnabsamanta.in and related services. This Privacy Policy explains what information
-        we collect, how we use it, and the choices you have.
+        Orion (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the Orion web
+        application at orion.arnabsamanta.in and related services. This Privacy Policy explains what
+        information we collect, how we use it, and the choices you have.
       </p>
 
       <h2>1. Information we collect</h2>
@@ -36,6 +36,14 @@ export default function PrivacyPolicyPage() {
         providers (e.g. OpenAI) to generate responses. Chat messages may be stored in our database
         associated with your account.
       </p>
+      <p>
+        While Orion is open, it also sends new mail from your inbox, and mail you recently sent, to
+        the same AI provider without a separate prompt. It uses it to sort your inbox, notice
+        follow-ups and dates, run the rules you turned on, and write draft replies in your style. We
+        store the results: a category, a one-line reason, a due date if there is one, the draft, a
+        short description of your writing style, your daily brief and your meeting notes. We do not
+        store a copy of the messages themselves for this.
+      </p>
       <h3>Technical data</h3>
       <p>
         We automatically collect standard server logs, including IP address, browser type, request
@@ -48,24 +56,29 @@ export default function PrivacyPolicyPage() {
         <li>Provide, operate, and improve Orion&apos;s email, calendar, and AI features</li>
         <li>Authenticate you and maintain your session securely</li>
         <li>Sync Gmail and Calendar changes in near real time via webhooks</li>
-        <li>Generate AI summaries, drafts, and scheduling assistance at your request</li>
+        <li>
+          Generate AI summaries, drafts, and scheduling assistance, at your request and while Orion
+          is open
+        </li>
         <li>Protect against abuse, fraud, and unauthorized access</li>
         <li>Comply with legal obligations</li>
       </ul>
       <p>
         We do not sell your personal information. Orion does not send email or create calendar
-        events on your behalf without your explicit action.
+        events on your behalf without your explicit action. Rules you turn on can archive, label,
+        star or mark mail as read, and never send or delete it.
       </p>
 
       <h2>3. Third-party services</h2>
       <p>Orion relies on the following categories of third parties:</p>
       <ul>
         <li>
-          <strong>Google</strong> — OAuth sign-in, Gmail API, Google Calendar API, and Pub/Sub
-          push notifications
+          <strong>Google</strong> — OAuth sign-in, Gmail API, Google Calendar API, and Pub/Sub push
+          notifications
         </li>
         <li>
-          <strong>OpenAI</strong> — AI assistant features when you submit prompts
+          <strong>OpenAI</strong> — AI features: prompts you submit, and automatic sorting and
+          drafting while Orion is open
         </li>
         <li>
           <strong>Hosting and database providers</strong> — application infrastructure and data
@@ -74,8 +87,8 @@ export default function PrivacyPolicyPage() {
       </ul>
       <p>
         Each third party has its own privacy policy. We encourage you to review Google&apos;s and
-        OpenAI&apos;s policies. Data shared with AI providers is limited to what is necessary to
-        fulfill your request.
+        OpenAI&apos;s policies. Data shared with AI providers is limited to what these features
+        need.
       </p>
 
       <h2>4. Data retention</h2>
@@ -89,8 +102,8 @@ export default function PrivacyPolicyPage() {
       <h2>5. Security</h2>
       <p>
         We use industry-standard measures including HTTPS, httpOnly authentication cookies, CSRF
-        protection on mutations, encrypted storage of integration credentials, and rate limiting.
-        No method of transmission over the Internet is 100% secure; we cannot guarantee absolute
+        protection on mutations, encrypted storage of integration credentials, and rate limiting. No
+        method of transmission over the Internet is 100% secure; we cannot guarantee absolute
         security.
       </p>
 
@@ -98,7 +111,9 @@ export default function PrivacyPolicyPage() {
       <p>Depending on your location, you may have the right to:</p>
       <ul>
         <li>Access, correct, or delete personal data we hold about you</li>
-        <li>Revoke Google access at any time via your Google Account permissions or Orion settings</li>
+        <li>
+          Revoke Google access at any time via your Google Account permissions or Orion settings
+        </li>
         <li>Disconnect Gmail or Calendar from your Google Account permissions</li>
         <li>Opt out of non-essential communications (if applicable)</li>
       </ul>

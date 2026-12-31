@@ -216,13 +216,20 @@ async function executeCalendarAction(
         start: startDt,
         end: endDt,
         attendees,
+        allDay: false,
+        addMeet: false,
+        notifyGuests: false,
       });
       return `Calendar event created.\n\n${formatResult(result)}`;
     }
     case "delete": {
       const eventId = parameters.eventId;
       if (typeof eventId !== "string") throw badRequest("Calendar delete requires eventId");
-      const result = await calendarService.deleteEvent(userId, { calendarId, id: eventId });
+      const result = await calendarService.deleteEvent(userId, {
+        calendarId,
+        id: eventId,
+        notifyGuests: false,
+      });
       return `Calendar event deleted.\n\n${formatResult(result)}`;
     }
     case "check_availability": {

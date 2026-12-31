@@ -8,6 +8,8 @@ import {
   CircleHelp,
   FileText,
   Inbox,
+  ListFilter,
+  MessageCircleQuestion,
   Moon,
   PenLine,
   Search,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "~/components/ui/dialog";
 import { cn } from "~/lib/utils";
+import { announceNavigation } from "../motion/NavProgress";
 import { OrionBelt } from "./OrionBelt";
 import { useWorkspace } from "./WorkspaceProvider";
 
@@ -58,7 +61,10 @@ function CommandList() {
 
   const commands = useMemo<Command[]>(() => {
     const text = query.trim();
-    const go = (href: string) => () => router.push(href);
+    const go = (href: string) => () => {
+      announceNavigation(href);
+      router.push(href);
+    };
     const isDark = resolvedTheme === "dark";
     const fixed: Command[] = [
       { id: "compose", label: "Compose email", hint: "C", icon: PenLine, run: () => startDraft() },
@@ -69,9 +75,17 @@ function CommandList() {
         icon: OrionBelt,
         run: () => setAssistantOpen(true),
       },
+      { id: "today", label: "Go to Today", icon: Sun, run: go("/dashboard/today") },
       { id: "inbox", label: "Go to Inbox", icon: Inbox, run: go("/dashboard/inbox") },
       { id: "approvals", label: "Go to Approvals", icon: ShieldCheck, run: go("/approvals") },
       { id: "calendar", label: "Go to Calendar", icon: Calendar, run: go("/dashboard/calendar") },
+      {
+        id: "ask-mail",
+        label: "Go to Ask your mail",
+        icon: MessageCircleQuestion,
+        run: go("/dashboard/ask"),
+      },
+      { id: "rules", label: "Go to Rules", icon: ListFilter, run: go("/dashboard/rules") },
       { id: "drafts", label: "Go to Drafts", icon: FileText, run: go("/dashboard/drafts") },
       { id: "sent", label: "Go to Sent", icon: Send, run: go("/dashboard/sent") },
       { id: "trash", label: "Go to Trash", icon: Trash2, run: go("/dashboard/trash") },
@@ -92,6 +106,12 @@ function CommandList() {
         label: `Search inbox for “${text}”`,
         icon: Search,
         run: go(`/dashboard/inbox?q=${encodeURIComponent(text)}`),
+      },
+      {
+        id: "ask-mailbox",
+        label: `Find the answer in your mail: “${text}”`,
+        icon: MessageCircleQuestion,
+        run: go(`/dashboard/ask?q=${encodeURIComponent(text)}`),
       },
       { id: "ask", label: `Ask Orion “${text}”`, icon: OrionBelt, run: () => askOrion(text) },
     ];
@@ -153,7 +173,9 @@ function CommandList() {
           >
             <command.icon className="size-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate">{command.label}</span>
-            {command.hint && <kbd className="font-sans text-xs text-muted-foreground">{command.hint}</kbd>}
+            {command.hint && (
+              <kbd className="font-sans text-xs text-muted-foreground">{command.hint}</kbd>
+            )}
           </li>
         ))}
       </ul>

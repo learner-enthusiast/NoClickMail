@@ -12,16 +12,14 @@ import { cn } from "~/lib/utils";
 import { OrionLogo } from "./OrionLogo";
 
 const ALL_NAV_ITEMS = [
-  { label: "Dashboard", href: "/dashboard/inbox" },
+  { label: "Dashboard", href: "/dashboard/today" },
   { label: "Chat", href: "/chat" },
   { label: "Approvals", href: "/approvals" },
 ] as const;
 
 const isProd = process.env.NODE_ENV === "production";
 
-const NAV_ITEMS = ALL_NAV_ITEMS.filter(
-  (item) => !(isProd && item.href === "/chat"),
-);
+const NAV_ITEMS = ALL_NAV_ITEMS.filter((item) => !(isProd && item.href === "/chat"));
 const DASHBOARD_ITEMS = [
   { label: "Try it", href: "#try-it" },
   { label: "How it works", href: "#how-it-works" },

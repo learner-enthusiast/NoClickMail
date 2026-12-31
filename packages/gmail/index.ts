@@ -34,6 +34,8 @@ import type {
   SendMessageRuntimeInputModelType,
 } from "./model";
 
+export type MailThread = GmailThreadType & { historyId: string | null };
+
 type GmailMessage = {
   id?: string;
   threadId?: string;
@@ -95,8 +97,9 @@ class GmailService {
         ids.map(async (id) => {
           const msg = (await gmail.messages.get({
             id,
-            format: "full",
-            metadataHeaders: ["From", "To", "Subject", "Date"],
+            // Rows need headers and the snippet, not the body and its images. The plugin sends
+            // `metadataHeaders` in a form Gmail ignores, so ask for all headers.
+            format: "metadata",
           })) as GmailMessage;
           return this.toSummary(msg);
         }),
@@ -132,7 +135,7 @@ class GmailService {
   }
 
   /** Every message in a conversation, oldest first. */
-  async getThread(tenantId: string, input: GetThreadInputModelType): Promise<GmailThreadType> {
+  async getThread(tenantId: string, input: GetThreadInputModelType): Promise<MailThread> {
     return withGmail(async () => {
       const thread = await (await this.gmail(tenantId)).threads.get({
         id: input.id,
@@ -141,10 +144,76 @@ class GmailService {
       const messages = (thread.messages ?? []) as GmailMessage[];
       return {
         id: input.id,
+        historyId: thread.historyId ?? null,
         messages: messages
           .map((msg) => this.toDetail(msg))
           .filter((msg) => !msg.draft && (input.includeTrash || !msg.trashed)),
       };
+    });
+  }
+
+  /** Conversations matching a search, newest first. `historyId` tells whether one changed. */
+  async listThreads(
+    tenantId: string,
+    input: { q: string; maxResults: number },
+  ): Promise<{ id: string; historyId: string | null }[]> {
+    return withGmail(async () => {
+      const list = await (await this.gmail(tenantId)).threads.list(input);
+      return (list.threads ?? []).flatMap((thread) =>
+        thread.id ? [{ id: thread.id, historyId: thread.historyId ?? null }] : [],
+      );
+    });
+  }
+
+  /** Full messages matching a search, for answering questions about them. */
+  async searchMessages(
+    tenantId: string,
+    input: { q: string; maxResults: number },
+  ): Promise<GmailMessageDetailType[]> {
+    return withGmail(async () => {
+      const gmail = await this.gmail(tenantId);
+      const list = await gmail.messages.list(input);
+      const ids = (list.messages ?? []).flatMap((m) => (m.id ? [m.id] : []));
+      return Promise.all(
+        ids.map(async (id) =>
+          this.toDetail((await gmail.messages.get({ id, format: "full" })) as GmailMessage),
+        ),
+      );
+    });
+  }
+
+  async listMessageIds(
+    tenantId: string,
+    input: { q: string; maxResults: number },
+  ): Promise<{ ids: string[]; more: boolean }> {
+    return withGmail(async () => {
+      const list = await (await this.gmail(tenantId)).messages.list(input);
+      return {
+        ids: (list.messages ?? []).flatMap((m) => (m.id ? [m.id] : [])),
+        more: Boolean(list.nextPageToken),
+      };
+    });
+  }
+
+  async modifyMessages(
+    tenantId: string,
+    input: { ids: string[]; addLabelIds?: string[]; removeLabelIds?: string[] },
+  ): Promise<void> {
+    if (input.ids.length === 0) return;
+    await withGmail(async () => (await this.gmail(tenantId)).messages.batchModify(input));
+  }
+
+  /** The id of a label by name, creating the label the first time. */
+  async ensureLabel(tenantId: string, name: string): Promise<string> {
+    return withGmail(async () => {
+      const gmail = await this.gmail(tenantId);
+      const existing = (await gmail.labels.list({})).labels?.find(
+        (label) => label.name?.toLowerCase() === name.toLowerCase(),
+      );
+      if (existing?.id) return existing.id;
+      const created = await gmail.labels.create({ label: { name } });
+      if (!created.id) throw new AppError("Gmail didn’t create the label.", "INTERNAL_SERVER_ERROR");
+      return created.id;
     });
   }
 
@@ -264,8 +333,7 @@ class GmailService {
         (id) =>
           gmail.messages.get({
             id,
-            format: "full",
-            metadataHeaders: ["To", "Cc", "Bcc"],
+            format: "metadata",
           }) as Promise<GmailMessage>,
       ),
     );

@@ -31,7 +31,9 @@ import {
 import { trpc } from "~/trpc/client";
 import { OrionBelt } from "../workspace/OrionBelt";
 import { isTypingTarget, useWorkspace } from "../workspace/WorkspaceProvider";
+import { Entrance } from "../motion/Entrance";
 import { MailBody } from "./MailBody";
+import { ReplyAssist } from "./ReplyAssist";
 
 export type MailFolderKind = "inbox" | "sent" | "drafts" | "trash" | "label";
 
@@ -44,6 +46,8 @@ export type MailReaderProps = {
   onRestore?: () => void;
   onDeleteForever?: () => void;
   onMarkUnread?: () => void;
+  /** Keep the back button on wide screens, for pages without a list beside the email. */
+  alwaysBack?: boolean;
 };
 
 function ToolbarButton({
@@ -80,6 +84,7 @@ export function MailReader({
   onRestore,
   onDeleteForever,
   onMarkUnread,
+  alwaysBack = false,
 }: MailReaderProps) {
   const isDraft = folder === "drafts";
   const { user } = useAuth();
@@ -99,9 +104,9 @@ export function MailReader({
   const latest = messages[messages.length - 1];
   const canReplyAll = Boolean(
     latest &&
-      (latest.sent
-        ? splitAddresses(latest.cc).length > 0
-        : otherRecipients(latest, user?.email).length > 0),
+    (latest.sent
+      ? splitAddresses(latest.cc).length > 0
+      : otherRecipients(latest, user?.email).length > 0),
   );
 
   const subject = summary.subject || "(no subject)";
@@ -135,7 +140,7 @@ export function MailReader({
   return (
     <article className="flex h-full min-h-0 flex-col" aria-label={subject}>
       <div className="flex h-14 shrink-0 items-center gap-0.5 border-b border-border px-2 lg:px-4">
-        <span className="lg:hidden">
+        <span className={alwaysBack ? undefined : "lg:hidden"}>
           <ToolbarButton label="Back to list" onClick={onBack}>
             <ArrowLeft />
           </ToolbarButton>
@@ -185,7 +190,7 @@ export function MailReader({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 py-6 lg:px-8">
+        <Entrance className="mx-auto max-w-3xl px-4 py-6 lg:px-8">
           <h1 className="text-xl leading-snug font-semibold tracking-tight text-balance break-words">
             {subject}
           </h1>
@@ -229,6 +234,7 @@ export function MailReader({
               </a>
             </Button>
           )}
+          {!isDraft && folder !== "trash" && latest && <ReplyAssist latest={latest} />}
           {!isDraft && latest && (
             <div className="flex flex-wrap gap-2 pt-2 pb-8">
               <Button variant="outline" title="Reply (R)" onClick={() => reply(false)}>
@@ -247,7 +253,7 @@ export function MailReader({
               </Button>
             </div>
           )}
-        </div>
+        </Entrance>
       </div>
     </article>
   );
@@ -276,7 +282,10 @@ function ThreadMessage({ message, startOpen }: { message: MailDetail; startOpen:
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-3">
             <span className="truncate text-sm font-medium">{from.name}</span>
-            <time className="shrink-0 text-xs text-muted-foreground" title={formatFullDate(message.date)}>
+            <time
+              className="shrink-0 text-xs text-muted-foreground"
+              title={formatFullDate(message.date)}
+            >
               {formatListDate(message.date)}
             </time>
           </span>

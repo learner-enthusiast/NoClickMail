@@ -7,6 +7,7 @@ import { Button } from "~/components/ui/button";
 import { gmailSentContacts } from "~/hooks/gmail";
 import { splitAddresses, parseAddress } from "~/lib/mail";
 import { trpc } from "~/trpc/client";
+import { gsap, prefersReducedMotion, useGSAP } from "~/lib/gsap";
 import { useWorkspace } from "./WorkspaceProvider";
 
 const FIELD =
@@ -43,6 +44,12 @@ function ComposeWindow() {
     } else {
       toRef.current?.focus();
     }
+  }, []);
+
+  const windowRef = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    if (prefersReducedMotion()) return;
+    gsap.from(windowRef.current, { y: 48, opacity: 0, duration: 0.32, clearProps: "all" });
   }, []);
 
   if (!draft) return null;
@@ -82,6 +89,7 @@ function ComposeWindow() {
 
   return (
     <section
+      ref={windowRef}
       aria-label={draft.threadId ? "Reply" : "New email"}
       onKeyDown={(event) => {
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void handleSend();

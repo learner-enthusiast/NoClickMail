@@ -8,6 +8,8 @@ import {
   getEventInputModel,
   listEventsInputModel,
   listEventsOutputModel,
+  respondToEventInputModel,
+  updateEventInputModel,
 } from "@repo/services/model";
 import { authenticatedProcedure, csrfProtectedProcedure, router } from "../../trpc";
 import { generatePath } from "../../utils/path-generator";
@@ -33,6 +35,18 @@ export const calendarRouter = router({
     .input(createEventInputModel)
     .output(createEventOutputModel)
     .mutation(({ ctx, input }) => calendarService.createEvent(ctx.user, input)),
+
+  updateEvent: csrfProtectedProcedure
+    .meta({ openapi: { method: "PATCH", path: getPath("/event"), tags: TAGS } })
+    .input(updateEventInputModel)
+    .output(calendarEventModel)
+    .mutation(({ ctx, input }) => calendarService.updateEvent(ctx.user, input)),
+
+  respond: csrfProtectedProcedure
+    .meta({ openapi: { method: "POST", path: getPath("/event/respond"), tags: TAGS } })
+    .input(respondToEventInputModel)
+    .output(calendarEventModel)
+    .mutation(({ ctx, input }) => calendarService.respond(ctx.user, input)),
 
   deleteEvent: csrfProtectedProcedure
     .meta({ openapi: { method: "POST", path: getPath("/event/delete"), tags: TAGS } })

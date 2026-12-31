@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useAuth } from "~/components/ui/orion/authProvider";
+import { MAIL_CHANGED_EVENT } from "~/components/ui/orion/workspace/AssistantSync";
 import { API_BASE } from "~/lib/connect";
 import { trpc } from "~/trpc/client";
 
@@ -24,7 +25,10 @@ export function useRealtimeSync() {
 
     const refreshMail = () => {
       clearTimeout(mailTimer);
-      mailTimer = setTimeout(() => void utils.gmail.invalidate(), SETTLE_MS);
+      mailTimer = setTimeout(() => {
+        void utils.gmail.invalidate();
+        window.dispatchEvent(new Event(MAIL_CHANGED_EVENT));
+      }, SETTLE_MS);
     };
     const refreshCalendar = () => void utils.calendar.events.invalidate();
 

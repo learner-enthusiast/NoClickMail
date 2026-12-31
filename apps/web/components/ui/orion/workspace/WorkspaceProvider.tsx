@@ -9,6 +9,14 @@ export type OpenMail = { id: string; from: string; subject: string };
 type WorkspaceValue = {
   assistantOpen: boolean;
   setAssistantOpen: (open: boolean) => void;
+  sidebarOpen: boolean;
+  setSidebarOpen: (open: boolean) => void;
+  /** The page's own side pane: the mail list, or the calendar's mini month. */
+  listOpen: boolean;
+  setListOpen: (open: boolean) => void;
+  /** Whether the current page has such a pane, so its button is only shown when it does something. */
+  hasList: boolean;
+  setHasList: (has: boolean) => void;
   /** A prompt waiting for the assistant panel to send it. */
   queuedPrompt: string | null;
   askOrion: (prompt: string) => void;
@@ -34,6 +42,9 @@ const ASSISTANT_KEY = "orion.assistant-open";
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [assistantOpen, setAssistantOpenState] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [listOpen, setListOpen] = useState(true);
+  const [hasList, setHasList] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
   const [openMail, setOpenMail] = useState<OpenMail | null>(null);
   const [draft, setDraft] = useState<ComposeDraft | null>(null);
@@ -97,6 +108,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     () => ({
       assistantOpen,
       setAssistantOpen,
+      sidebarOpen,
+      setSidebarOpen,
+      listOpen,
+      setListOpen,
+      hasList,
+      setHasList,
       queuedPrompt,
       askOrion,
       clearQueuedPrompt,
@@ -114,6 +131,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [
       assistantOpen,
       setAssistantOpen,
+      sidebarOpen,
+      listOpen,
+      hasList,
       queuedPrompt,
       askOrion,
       clearQueuedPrompt,
@@ -137,11 +157,21 @@ export function useWorkspace() {
   return context;
 }
 
+/** Tell the title bar that this page has a side pane it can open and close. */
+export function useListPane() {
+  const { listOpen, setListOpen, setHasList } = useWorkspace();
+  useEffect(() => {
+    setHasList(true);
+    return () => setHasList(false);
+  }, [setHasList]);
+  return { listOpen, setListOpen };
+}
+
 /** True when a key press belongs to a text field or an open dialog, not to a page shortcut. */
 export function isTypingTarget(event: KeyboardEvent): boolean {
   const target = event.target as HTMLElement | null;
   return Boolean(
     target?.closest("input, textarea, select, [contenteditable=true], [role=dialog]") ||
-      document.querySelector("[role=dialog][data-state=open]"),
+    document.querySelector("[role=dialog][data-state=open]"),
   );
 }

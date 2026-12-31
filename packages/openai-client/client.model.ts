@@ -21,6 +21,8 @@ export type CompleteChatBase = {
   userPrompt?: string;
   temperature?: number;
   signal?: AbortSignal;
+  /** Called with the tokens this request used, for budgeting. */
+  onUsage?: (tokens: number) => void;
 };
 
 export type CompleteChatInput<T extends z.ZodType | undefined = undefined> = CompleteChatBase &
@@ -30,6 +32,7 @@ export type CompleteChatInput<T extends z.ZodType | undefined = undefined> = Com
 
 export type ChatCompletionResponse = {
   choices?: { message?: { content?: string } }[];
+  usage?: { total_tokens?: number };
 };
 
 export type EmbeddingResponse = {

@@ -33,6 +33,12 @@ const envSchema = z.object({
   OPENAI_EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
   /** Must match rag_embedding_chunks.embedding column dimension (default 1536). */
   OPENAI_EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().default(1536),
+  /** Sorting and summaries run on every new email, so keep this one cheap. */
+  OPENAI_FAST_MODEL: z.string().default("gpt-4.1-mini"),
+  /** Writes reply drafts and answers. A stronger model reads better but costs more. */
+  OPENAI_WRITER_MODEL: z.string().default("gpt-4.1-mini"),
+  /** Per user, per UTC day. Stops one busy mailbox from using up the OpenAI credit. */
+  ASSISTANT_DAILY_TOKENS: z.coerce.number().int().positive().default(400_000),
   RAG_CHUNK_SIZE: z.coerce.number().int().positive().default(600),
   RAG_CHUNK_OVERLAP: z.coerce.number().int().nonnegative().default(80),
   /** Mem0 Platform — optional; per-user long-term memory in RAG pipeline */

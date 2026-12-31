@@ -91,16 +91,16 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  /* ── Brand primitives (Light: cool paper, petrol for actions, violet only for AI) ── */
-  --orion-surface: #fbfcfc;
-  --orion-surface-container: #ffffff;
-  --orion-surface-bright: #edf0f2;
-  --orion-primary-accent: #0b5d66;
-  --orion-secondary-accent: #3a7180;
-  --orion-ai-accent: #6448c8;
-  --orion-on-surface: #17212b;
-  --orion-outline: #d9dfe4;
+  --radius: 0.625rem;
+  /* ── Brand primitives (Light — Warm Premium) ── */
+  --orion-surface: rgb(245 238 228); /* #F8F5F0 */
+  --orion-surface-container: rgb(255 253 248); /* #FFFDF8 */
+  --orion-surface-bright: rgb(255 253 248); /* cards = container in light */
+  --orion-primary-accent: rgb(55 48 163); /* #3730A3 */
+  --orion-secondary-accent: rgb(37 99 235); /* #2563EB */
+  --orion-ai-accent: rgb(124 58 237); /* #7C3AED */
+  --orion-on-surface: rgb(28 25 23); /* #1C1917 */
+  --orion-outline: rgb(230 221 210); /* #E6DDD2 */
   /* ── shadcn semantics (mapped from brand) ── */
   --background: var(--orion-surface);
   --foreground: var(--orion-on-surface);
@@ -110,13 +110,13 @@
   --popover-foreground: var(--orion-on-surface);
   --primary: var(--orion-primary-accent);
   --primary-foreground: rgb(255 255 255);
-  --secondary: #e6ebee;
-  --secondary-foreground: var(--orion-on-surface);
-  --muted: #e9edf0;
-  --muted-foreground: #55626e;
-  --accent: #e6ebee;
-  --accent-foreground: var(--orion-on-surface);
-  --destructive: #b3261e;
+  --secondary: rgb(55 48 163 / 0.08);
+  --secondary-foreground: var(--orion-primary-accent);
+  --muted: rgb(230 221 210 / 0.45);
+  --muted-foreground: rgb(28 25 23 / 0.62);
+  --accent: rgb(124 58 237 / 0.1);
+  --accent-foreground: var(--orion-ai-accent);
+  --destructive: rgb(220 38 38);
   --border: var(--orion-outline);
   --input: var(--orion-outline);
   --ring: var(--orion-primary-accent);
@@ -124,13 +124,13 @@
   --chart-1: var(--orion-primary-accent);
   --chart-2: var(--orion-secondary-accent);
   --chart-3: var(--orion-ai-accent);
-  --chart-4: #a15c00;
-  --chart-5: #1c7a4b;
-  --sidebar: #edf0f2;
+  --chart-4: rgb(234 179 8);
+  --chart-5: rgb(16 185 129);
+  --sidebar: var(--orion-surface);
   --sidebar-foreground: var(--orion-on-surface);
   --sidebar-primary: var(--orion-primary-accent);
   --sidebar-primary-foreground: rgb(255 255 255);
-  --sidebar-accent: #dde4e8;
+  --sidebar-accent: var(--orion-surface-container);
   --sidebar-accent-foreground: var(--orion-on-surface);
   --sidebar-border: var(--orion-outline);
   --sidebar-ring: var(--orion-primary-accent);
@@ -173,15 +173,15 @@
   --orion-body-sm-leading: 1.45;
 }
 .dark {
-  /* ── Brand primitives (Dark: night blue) ── */
-  --orion-surface: #141c24;
-  --orion-surface-bright: #26323d;
-  --orion-surface-container: #1a242e;
-  --orion-primary-accent: #63c3ca;
-  --orion-secondary-accent: #8fb3bf;
-  --orion-ai-accent: #b3a1f7;
-  --orion-on-surface: #e6ecf0;
-  --orion-outline: #2a3742;
+  /* ── Brand primitives (Dark — Hero) ── */
+  --orion-surface: rgb(0 0 0); /* #10131A */
+  --orion-surface-bright: rgb(54 57 65); /* #363941 */
+  --orion-surface-container: rgb(54 57 65); /* elevated cards */
+  --orion-primary-accent: rgb(59 130 246); /* #3B82F6 */
+  --orion-secondary-accent: rgb(139 92 246); /* #8B5CF6 */
+  --orion-ai-accent: rgb(168 85 247); /* #A855F7 */
+  --orion-on-surface: rgb(255 255 255); /* #FFFFFF */
+  --orion-outline: rgb(42 42 42); /* #2A2A2A */
   /* ── shadcn semantics ── */
   --background: var(--orion-surface);
   --foreground: var(--orion-on-surface);
@@ -190,14 +190,14 @@
   --popover: var(--orion-surface-container);
   --popover-foreground: var(--orion-on-surface);
   --primary: var(--orion-primary-accent);
-  --primary-foreground: #06262a;
-  --secondary: #24303b;
+  --primary-foreground: rgb(255 255 255);
+  --secondary: var(--orion-surface-bright);
   --secondary-foreground: var(--orion-on-surface);
-  --muted: #24303b;
-  --muted-foreground: #9babb6;
-  --accent: #24303b;
-  --accent-foreground: var(--orion-on-surface);
-  --destructive: #f2938c;
+  --muted: var(--orion-surface-bright);
+  --muted-foreground: rgb(255 255 255 / 0.65);
+  --accent: rgb(168 85 247 / 0.15);
+  --accent-foreground: var(--orion-ai-accent);
+  --destructive: rgb(248 113 113);
   --border: var(--orion-outline);
   --input: var(--orion-outline);
   --ring: var(--orion-primary-accent);
@@ -206,11 +206,11 @@
   --chart-3: var(--orion-ai-accent);
   --chart-4: rgb(250 204 21);
   --chart-5: rgb(52 211 153);
-  --sidebar: #0e151b;
+  --sidebar: var(--orion-surface);
   --sidebar-foreground: var(--orion-on-surface);
   --sidebar-primary: var(--orion-primary-accent);
-  --sidebar-primary-foreground: #06262a;
-  --sidebar-accent: #1f2a34;
+  --sidebar-primary-foreground: rgb(255 255 255);
+  --sidebar-accent: var(--orion-surface-bright);
   --sidebar-accent-foreground: var(--orion-on-surface);
   --sidebar-border: var(--orion-outline);
   --sidebar-ring: var(--orion-primary-accent);
@@ -242,3 +242,96 @@
 @media (prefers-reduced-motion: reduce) {
   .belt-busy circle { animation: none; }
 }
+
+/* Navigation progress: starts on the click itself, so a slow page never feels like a missed click. */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--primary), var(--orion-ai-accent));
+  pointer-events: none;
+}
+
+/* Hidden until GSAP reveals it. If scripts never run, it shows by itself. */
+@keyframes reveal-fallback { to { opacity: 1; } }
+.reveal { opacity: 0; animation: reveal-fallback 0.3s 2.5s forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; animation: none; }
+}
+
+/* Opening or closing a pane glides. Dragging its edge must follow the pointer exactly. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="resizable-panel"] { transition: flex-grow 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  body:has([data-resize-handle-state="drag"]) [data-slot="resizable-panel"] { transition: none; }
+}
+
+/* ── FullCalendar, in Orion's colours ── */
+.orion-calendar {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--background);
+  --fc-today-bg-color: color-mix(in srgb, var(--primary) 7%, transparent);
+  --fc-highlight-color: color-mix(in srgb, var(--primary) 16%, transparent);
+  --fc-now-indicator-color: var(--destructive);
+  --fc-non-business-color: color-mix(in srgb, var(--muted) 35%, transparent);
+  --fc-list-event-hover-bg-color: var(--muted);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-event-text-color: var(--foreground);
+  height: 100%;
+  font-size: 0.8125rem;
+}
+.orion-calendar .fc { height: 100%; }
+.orion-calendar .fc-scrollgrid { border: 0; }
+.orion-calendar .fc-col-header-cell-cushion {
+  padding: 0.5rem;
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.orion-calendar .fc-day-today .fc-col-header-cell-cushion { color: var(--primary); font-weight: 600; }
+.orion-calendar .fc-daygrid-day-number { padding: 0.375rem 0.5rem; }
+.orion-calendar .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+  margin: 0.25rem;
+  min-width: 1.5rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  text-align: center;
+}
+.orion-calendar .fc-timegrid-slot { height: 1.625rem; }
+.orion-calendar .fc-timegrid-slot-label { color: var(--muted-foreground); font-size: 0.75rem; }
+.orion-calendar .fc-event {
+  --event: var(--event-color, var(--primary));
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid var(--event);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--event) 18%, var(--background));
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.orion-calendar .fc-event:hover { background: color-mix(in srgb, var(--event) 30%, var(--background)); }
+.orion-calendar .fc-event.fc-event-dragging,
+.orion-calendar .fc-event.fc-event-resizing { box-shadow: 0 10px 28px rgb(0 0 0 / 0.28); }
+.orion-calendar .fc-event-main { padding: 0.125rem 0.25rem; color: inherit; }
+.orion-calendar .fc-event.is-declined { opacity: 0.55; text-decoration: line-through; }
+.orion-calendar .fc-event.is-unanswered:not(.fc-list-event) {
+  background: var(--background);
+  outline: 1px dashed var(--event);
+  outline-offset: -1px;
+}
+.orion-calendar .fc-list { border: 0; }
+.orion-calendar .fc-list-day-cushion { background: var(--background); }
+.orion-calendar .fc-list-event { border: 0; background: none; }
+.orion-calendar .fc-list-event-dot { border-color: var(--event-color, var(--primary)); }
+.orion-calendar .fc-popover { border-color: var(--border); border-radius: 8px; background: var(--popover); }
+.orion-calendar .fc-popover-header { background: none; padding: 0.5rem 0.75rem; }
+.orion-calendar a:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+/* The coloured edge already carries this. */
+.orion-calendar .fc-daygrid-event-dot { display: none; }
+
+/* The router moves focus to the new page after a redirect, which would outline the whole page. */
+main div:not([tabindex]):not([role]):focus-visible { outline: none; }

@@ -15,10 +15,13 @@ import {
 } from "~/components/ui/dialog";
 import { Skeleton } from "~/components/ui/skeleton";
 import { type MailSource, useMailActions, useMailList } from "~/hooks/gmail/lists";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "~/components/ui/resizable";
+import { useMarkDone } from "~/hooks/assistant";
+import { collapseRow } from "~/lib/gsap";
 import type { MailSummary } from "~/lib/mail";
 import { cn } from "~/lib/utils";
-import { OrionBelt } from "../workspace/OrionBelt";
-import { isTypingTarget, useWorkspace } from "../workspace/WorkspaceProvider";
+import { SidePane } from "../workspace/SidePane";
+import { isTypingTarget, useListPane } from "../workspace/WorkspaceProvider";
 import { MailList } from "./MailList";
 import { type MailFolderKind, MailReader } from "./MailReader";
 
@@ -29,6 +32,8 @@ export type MailViewProps = {
   emptyText: string;
   /** Shown under the search box, for example the inbox categories. */
   filters?: React.ReactNode;
+  /** Replaces the plain message when the list is empty or still being prepared. */
+  empty?: React.ReactNode;
 };
 
 export function MailView(props: MailViewProps) {
@@ -37,10 +42,20 @@ export function MailView(props: MailViewProps) {
   return <MailFolder key={`${JSON.stringify(props.source)}|${q}`} {...props} q={q} />;
 }
 
-function MailFolder({ title, folder, source, emptyText, filters, q }: MailViewProps & { q: string }) {
+function MailFolder({
+  title,
+  folder,
+  source,
+  emptyText,
+  filters,
+  empty,
+  q,
+}: MailViewProps & { q: string }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { assistantOpen, setAssistantOpen } = useWorkspace();
+  const { listOpen, setListOpen } = useListPane();
+  const markDone = useMarkDone();
+  const sorted = source.kind === "triage";
   const list = useMailList(source, q);
   const actions = useMailActions();
   const { messages } = list;
@@ -81,8 +96,19 @@ function MailFolder({ title, folder, source, emptyText, filters, q }: MailViewPr
   async function archive(message: MailSummary) {
     advanceFrom(message);
     try {
-      await actions.archive(message.id);
-      undoable("Archived", () => actions.unarchive(message.id));
+      await collapseRow(message.id);
+      // Mail you sent isn't in the inbox, so there is nothing to archive, only to tick off.
+      const inInbox = message.inInbox || !sorted;
+      await Promise.all([
+        inInbox && actions.archive(message.id),
+        sorted && markDone(message.threadId),
+      ]);
+      undoable(inInbox ? "Archived" : "Done", () =>
+        Promise.all([
+          inInbox && actions.unarchive(message.id),
+          sorted && markDone(message.threadId, false),
+        ]),
+      );
     } catch {
       toast.error("Couldn’t archive the email");
     }
@@ -91,6 +117,7 @@ function MailFolder({ title, folder, source, emptyText, filters, q }: MailViewPr
   async function trash(message: MailSummary) {
     advanceFrom(message);
     try {
+      await collapseRow(message.id);
       await actions.trash(message.id);
       undoable("Moved to trash", () => actions.restore(message.id));
     } catch {
@@ -154,107 +181,112 @@ function MailFolder({ title, folder, source, emptyText, filters, q }: MailViewPr
   }
 
   return (
-    <div className="flex h-full min-h-0">
-      <section
-        aria-label={title}
-        className={cn(
-          "h-full min-h-0 w-full flex-col lg:flex lg:w-[360px] lg:shrink-0 lg:border-r lg:border-border 2xl:w-[400px]",
-          selected ? "hidden" : "flex",
-        )}
+    <ResizablePanelGroup direction="horizontal" autoSaveId="orion.mail" className="min-h-0">
+      <SidePane
+        id="mail-list"
+        order={1}
+        defaultSize={36}
+        minSize={24}
+        maxSize={60}
+        open={listOpen}
+        onOpenChange={setListOpen}
+        // On small screens the list and the email take turns filling the page.
+        className={cn("max-lg:!flex-1", selected && "max-lg:hidden")}
       >
-        <header className="shrink-0 border-b border-border">
-          <div className="flex h-14 items-center gap-1 pr-2 pl-4">
-            <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">{title}</h1>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Refresh"
-              title="Refresh"
-              className="text-muted-foreground"
-              onClick={list.refetch}
-            >
-              <RefreshCw
-                className={cn(list.isRefreshing && "animate-spin motion-reduce:animate-none")}
-              />
-            </Button>
-            {!assistantOpen && (
+        <section aria-label={title} className="flex h-full min-h-0 min-w-64 flex-col">
+          <header className="shrink-0 border-b border-border">
+            <div className="flex h-14 items-center gap-1 pr-2 pl-4">
+              <h1 className="min-w-0 flex-1 truncate text-lg font-semibold tracking-tight">
+                {title}
+              </h1>
               <Button
                 variant="ghost"
-                title="Ask Orion (Ctrl J)"
-                className="hidden text-ai-accent hover:text-ai-accent lg:inline-flex"
-                onClick={() => setAssistantOpen(true)}
+                size="icon"
+                aria-label="Refresh"
+                title="Refresh"
+                className="text-muted-foreground"
+                onClick={list.refetch}
               >
-                <OrionBelt />
-                Ask Orion
-              </Button>
-            )}
-          </div>
-          <form
-            role="search"
-            className="relative mx-4 mb-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              applySearch(search);
-            }}
-          >
-            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
-            <input
-              id="mail-search"
-              aria-label={`Search ${title.toLowerCase()}`}
-              placeholder={`Search ${title.toLowerCase()}`}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="h-9 w-full rounded-md bg-secondary pr-9 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            {(search || q) && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                className="absolute top-0 right-0 flex size-9 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground"
-                onClick={() => {
-                  setSearch("");
-                  if (q) applySearch("");
-                }}
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </form>
-          {filters}
-        </header>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {list.isPending ? (
-            <ListSkeleton />
-          ) : list.isError ? (
-            <div className="p-6 text-sm">
-              <p className="font-medium">{title} didn’t load</p>
-              <p className="mt-1 text-muted-foreground">{list.error?.message}</p>
-              <Button variant="outline" size="sm" className="mt-4" onClick={list.refetch}>
-                Try again
+                <RefreshCw
+                  className={cn(list.isRefreshing && "animate-spin motion-reduce:animate-none")}
+                />
               </Button>
             </div>
-          ) : messages.length === 0 && !list.hasMore ? (
-            <p className="p-6 text-sm text-muted-foreground">
-              {q ? `Nothing in ${title.toLowerCase()} matches “${q}”.` : emptyText}
-            </p>
-          ) : (
-            <MailList
-              messages={messages}
-              selectedId={selected?.id ?? null}
-              peer={folder === "sent" || folder === "drafts" ? "to" : "from"}
-              showUnread={showUnread}
-              onSelect={open}
-              hasMore={list.hasMore}
-              isLoadingMore={list.isLoadingMore}
-              loadMoreFailed={list.loadMoreFailed}
-              onLoadMore={list.loadMore}
-            />
-          )}
-        </div>
-      </section>
+            <form
+              role="search"
+              className="relative mx-4 mb-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                applySearch(search);
+              }}
+            >
+              <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" />
+              <input
+                id="mail-search"
+                aria-label={`Search ${title.toLowerCase()}`}
+                placeholder={`Search ${title.toLowerCase()}`}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="h-9 w-full rounded-md bg-secondary pr-9 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              {(search || q) && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  className="absolute top-0 right-0 flex size-9 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground"
+                  onClick={() => {
+                    setSearch("");
+                    if (q) applySearch("");
+                  }}
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </form>
+            {filters}
+          </header>
 
-      <div className={cn("h-full min-w-0 flex-1", selected ? "block" : "hidden lg:block")}>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {list.isPending ? (
+              <ListSkeleton />
+            ) : list.isError ? (
+              <div className="p-6 text-sm">
+                <p className="font-medium">{title} didn’t load</p>
+                <p className="mt-1 text-muted-foreground">{list.error?.message}</p>
+                <Button variant="outline" size="sm" className="mt-4" onClick={list.refetch}>
+                  Try again
+                </Button>
+              </div>
+            ) : messages.length === 0 && !list.hasMore ? (
+              (empty ?? (
+                <p className="p-6 text-sm text-muted-foreground">
+                  {q ? `Nothing in ${title.toLowerCase()} matches “${q}”.` : emptyText}
+                </p>
+              ))
+            ) : (
+              <MailList
+                messages={messages}
+                selectedId={selected?.id ?? null}
+                peer={folder === "sent" || folder === "drafts" ? "to" : "from"}
+                showUnread={showUnread}
+                onSelect={open}
+                hasMore={list.hasMore}
+                isLoadingMore={list.isLoadingMore}
+                loadMoreFailed={list.loadMoreFailed}
+                onLoadMore={list.loadMore}
+              />
+            )}
+          </div>
+        </section>
+      </SidePane>
+      <ResizableHandle className="max-lg:hidden" />
+
+      <ResizablePanel
+        id="mail-reader"
+        order={2}
+        minSize={40}
+        className={cn("min-w-0 max-lg:!flex-1", !selected && "max-lg:hidden")}
+      >
         {selected ? (
           <MailReader
             key={selected.id}
@@ -278,6 +310,8 @@ function MailFolder({ title, folder, source, emptyText, filters, q }: MailViewPr
                 ["/", "Search this folder"],
                 ["Ctrl K", "Go anywhere"],
                 ["Ctrl J", "Ask Orion"],
+                ["Ctrl B", "Show or hide the sidebar"],
+                ["Ctrl \\", "Show or hide the list"],
               ].map(([keys, action]) => (
                 <div key={keys} className="contents">
                   <dt className="text-right font-medium text-foreground">{keys}</dt>
@@ -287,7 +321,7 @@ function MailFolder({ title, folder, source, emptyText, filters, q }: MailViewPr
             </dl>
           </div>
         )}
-      </div>
+      </ResizablePanel>
 
       <Dialog open={confirming !== null} onOpenChange={(isOpen) => !isOpen && setConfirming(null)}>
         <DialogContent>
@@ -313,7 +347,7 @@ function MailFolder({ title, folder, source, emptyText, filters, q }: MailViewPr
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </ResizablePanelGroup>
   );
 }
 

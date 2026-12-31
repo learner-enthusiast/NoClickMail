@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "~/components/ui/button";
+import { gsap, prefersReducedMotion, useGSAP } from "~/lib/gsap";
 import { cn } from "~/lib/utils";
 import { OrionBelt } from "../workspace/OrionBelt";
 
@@ -86,6 +87,25 @@ export function Demo() {
   const [done, setDone] = useState(false);
   const scene = SCENES[index]!;
 
+  const stageRef = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useGSAP(
+    () => {
+      // The page's own entrance covers the first scene.
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      if (prefersReducedMotion()) return;
+      gsap
+        .timeline()
+        .from("[data-scene=context]", { opacity: 0, x: -12, duration: 0.3 })
+        .from("[data-scene=ask]", { opacity: 0, y: 12, scale: 0.96, duration: 0.3 }, "-=0.1")
+        .from("[data-scene=result]", { opacity: 0, y: 16, duration: 0.4 }, "+=0.15");
+    },
+    { scope: stageRef, dependencies: [index], revertOnUpdate: true },
+  );
+
   return (
     <div>
       <div role="group" aria-label="Choose an example" className="flex flex-wrap gap-x-6 gap-y-1">
@@ -110,8 +130,11 @@ export function Demo() {
         ))}
       </div>
 
-      <div className="mt-4 grid overflow-hidden rounded-lg border border-border bg-background md:grid-cols-[1.15fr_1fr]">
-        <div className="p-6 md:p-8">
+      <div
+        ref={stageRef}
+        className="mt-4 grid overflow-hidden rounded-lg border border-border bg-background md:grid-cols-[1.15fr_1fr]"
+      >
+        <div data-scene="context" className="p-6 md:p-8">
           <p className="text-lg font-semibold tracking-tight">{scene.context.title}</p>
           <p className="mt-1 text-sm text-muted-foreground">{scene.context.name}</p>
           <div className="mt-6 max-w-[52ch] space-y-4 leading-relaxed">
@@ -121,11 +144,14 @@ export function Demo() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-5 border-t border-border bg-sidebar p-6 md:min-h-[22rem] md:border-t-0 md:border-l">
-          <p className="ml-auto max-w-[85%] rounded-lg bg-primary px-4 py-2.5 text-sm text-primary-foreground">
+        <div className="flex flex-col gap-5 border-t border-border bg-card p-6 md:min-h-[22rem] md:border-t-0 md:border-l">
+          <p
+            data-scene="ask"
+            className="ml-auto max-w-[85%] rounded-lg bg-primary px-4 py-2.5 text-sm text-primary-foreground"
+          >
             {scene.ask}
           </p>
-          <div className="rounded-lg bg-background p-4">
+          <div data-scene="result" className="rounded-lg border border-border bg-background p-4">
             <p className="flex items-center gap-2 text-sm font-medium">
               <OrionBelt />
               {scene.result.heading}

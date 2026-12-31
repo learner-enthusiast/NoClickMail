@@ -10,7 +10,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     const error = new URLSearchParams(window.location.search).get("error");
     router.replace(
-      error ? `/dashboard/settings?error=${encodeURIComponent(error)}` : "/dashboard/inbox",
+      error ? `/dashboard/settings?error=${encodeURIComponent(error)}` : "/dashboard/today",
     );
   }, [router]);
 

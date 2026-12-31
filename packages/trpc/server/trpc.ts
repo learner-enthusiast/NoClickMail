@@ -107,5 +107,12 @@ export const userAgentRateLimit = createRateLimitMiddleware({
   windowMs: 60 * 1000,
   key: ({ user, ip }) => `agent:user:${user ?? ip}`,
 });
+/** AI features cost money per call. The daily token allowance is the hard limit, this stops bursts. */
+export const userAssistantRateLimit = createRateLimitMiddleware({
+  max: 60,
+  windowMs: 60 * 1000,
+  key: ({ user, ip }) => `assistant:user:${user ?? ip}`,
+});
 export const authPublicProcedure = publicProcedure.use(ipAuthRateLimit);
 export const agentProcedure = csrfProtectedProcedure.use(userAgentRateLimit);
+export const assistantProcedure = csrfProtectedProcedure.use(userAssistantRateLimit);

@@ -7,6 +7,9 @@ import {
   DraftingCompass,
   Trash,
   Sparkles,
+  Sun,
+  ListFilter,
+  MessageCircleQuestion,
   RefreshCw,
   ArrowRight,
 } from "lucide-react";
@@ -15,10 +18,31 @@ import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 
 const FEATURES = [
   {
+    icon: Sun,
+    title: "Today",
+    description:
+      "A short brief of your day: what's due, who is waiting for you, follow-ups to send and your meetings.",
+    href: "/dashboard/today",
+  },
+  {
+    icon: MessageCircleQuestion,
+    title: "Ask your mail",
+    description:
+      "Ask a question in plain words. Orion searches your whole mailbox and links to the emails it used.",
+    href: "/dashboard/ask",
+  },
+  {
+    icon: ListFilter,
+    title: "Rules",
+    description:
+      "Describe what should happen to certain emails, check the preview, then turn it on. Rules never send or delete.",
+    href: "/dashboard/rules",
+  },
+  {
     icon: Inbox,
     title: "Inbox",
     description:
-      "Read whole conversations, then reply, forward, archive or move them to Trash. Search with / and move between emails with J and K.",
+      "Sorted into Needs reply, Waiting on them, FYI and Noise, with a reason for each. Open one to edit the reply Orion prepared. Search with / and move between emails with J and K.",
     href: "/dashboard/inbox",
   },
   {
@@ -45,7 +69,7 @@ const FEATURES = [
     icon: Calendar,
     title: "Calendar",
     description:
-      "View Google Calendar events in day, week, or month view. Navigate with the arrows or jump to Today.",
+      "Drag events to move them, or drag across empty time to add one. Press M, W, D or A to change view, N for a new event. Open an event to join, answer or prepare for it.",
     href: "/dashboard/calendar",
   },
   {
@@ -82,6 +106,18 @@ const STEPS = [
 
 const FAQ = [
   {
+    q: "Which emails does the AI read?",
+    a: "While Orion is open, it reads new inbox mail and mail you recently sent, to sort it and write drafts. It keeps the category, the reason and the draft, not a copy of the email.",
+  },
+  {
+    q: "When do rules and sorting run?",
+    a: "When you open Orion, and when new mail arrives while it's open. Nothing runs while it's closed.",
+  },
+  {
+    q: "Can I hide the panels?",
+    a: "Yes. Use the buttons in the top bar, or Ctrl B for the sidebar, Ctrl \\ for the list and Ctrl J for Orion. Drag a divider to resize.",
+  },
+  {
     q: "Why don't I see any emails?",
     a: "Make sure Gmail is connected in Settings. If you just connected, give sync a moment — new mail also arrives via live updates in the background.",
   },
@@ -113,8 +149,8 @@ export default function HelpPage() {
           </p>
         </div>
         <Button asChild>
-          <Link href="/dashboard/inbox">
-            Go to Inbox
+          <Link href="/dashboard/today">
+            Go to Today
             <ArrowRight className="size-4" />
           </Link>
         </Button>
@@ -204,11 +240,11 @@ export default function HelpPage() {
       <section className="rounded-xl border border-border bg-secondary/30 px-6 py-8 text-center">
         <p className="text-lg font-semibold text-foreground">Need more help?</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Start in your Inbox and select Ask Orion — it can walk you through
-          summarizing, drafting, and scheduling.
+          Start in your Inbox and press Ctrl J — it can walk you through summarizing, drafting, and
+          scheduling.
         </p>
         <Button className="mt-4" variant="outline" asChild>
-          <Link href="/dashboard/inbox">Back to dashboard</Link>
+          <Link href="/dashboard/today">Back to dashboard</Link>
         </Button>
       </section>
     </div>

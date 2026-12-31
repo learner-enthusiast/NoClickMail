@@ -78,6 +78,13 @@
       "when": 1798642193167,
       "tag": "0010_gmail_watches",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798649463527,
+      "tag": "0011_assistant",
+      "breakpoints": true
     }
   ]
 }

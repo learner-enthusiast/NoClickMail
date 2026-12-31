@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Mail, Calendar } from "lucide-react";
+import { Mail, Calendar } from "lucide-react";
 import { connectionStatus } from "~/hooks/connections";
 import { Button } from "~/components/ui/button";
 import { connectProvider, type ConnectionProvider } from "~/lib/connect";
@@ -8,19 +8,18 @@ import { connectProvider, type ConnectionProvider } from "~/lib/connect";
 type RequiredProvider = Extract<ConnectionProvider, "gmail" | "googlecalendar">;
 type Require = RequiredProvider | "both";
 
-const META: Record<RequiredProvider, { label: string; icon: typeof Mail; description: string }> =
-  {
-    gmail: {
-      label: "Gmail",
-      icon: Mail,
-      description: "Connect Gmail to read and manage your inbox, sent mail, drafts, and trash.",
-    },
-    googlecalendar: {
-      label: "Google Calendar",
-      icon: Calendar,
-      description: "Connect Google Calendar to view and schedule events.",
-    },
-  };
+const META: Record<RequiredProvider, { label: string; icon: typeof Mail; description: string }> = {
+  gmail: {
+    label: "Gmail",
+    icon: Mail,
+    description: "Connect Gmail to read and manage your inbox, sent mail, drafts, and trash.",
+  },
+  googlecalendar: {
+    label: "Google Calendar",
+    icon: Calendar,
+    description: "Connect Google Calendar to view and schedule events.",
+  },
+};
 
 function requiredProviders(require: Require): RequiredProvider[] {
   if (require === "both") return ["gmail", "googlecalendar"];
@@ -46,15 +45,9 @@ type RequireConnectionProps = {
 export function RequireConnection({ require, children, loading }: RequireConnectionProps) {
   const { data, isPending, isError } = connectionStatus();
 
-  if (isPending) {
-    return (
-      loading ?? (
-        <div className="flex h-full w-full items-center justify-center" aria-label="Loading">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
-        </div>
-      )
-    );
-  }
+  // Nearly everyone here is connected, so let the page load alongside this check and show its own
+  // placeholders instead of making both waits happen one after the other.
+  if (isPending) return <>{loading ?? children}</>;
 
   if (isError) {
     return (
