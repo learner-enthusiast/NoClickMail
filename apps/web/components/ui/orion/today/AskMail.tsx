@@ -8,8 +8,8 @@ import { formatListDate, type MailSummary, parseAddress } from "~/lib/mail";
 import { cn } from "~/lib/utils";
 import { trpc } from "~/trpc/client";
 import { MailReader } from "../mail/MailReader";
+import { Runner, Whale } from "../mascots";
 import { Entrance } from "../motion/Entrance";
-import { OrionBelt } from "../workspace/OrionBelt";
 
 type Answer = RouterOutputs["assistant"]["ask"];
 type Turn = { id: number; question: string; answer?: Answer; error?: string };
@@ -72,6 +72,7 @@ export function AskMail() {
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl px-4 py-10">
+          {turns.length === 0 && <Whale className="mb-8 w-44" />}
           <h1 className="text-2xl font-semibold tracking-tight">Ask your mail</h1>
           <p className="mt-2 text-muted-foreground">
             Orion searches your whole mailbox and shows which emails the answer came from.
@@ -106,7 +107,7 @@ export function AskMail() {
                     role="status"
                     className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"
                   >
-                    <OrionBelt busy />
+                    <Runner className="w-8" />
                     Reading your mail
                   </p>
                 ) : (

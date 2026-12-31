@@ -91,7 +91,7 @@ function LandingNav() {
   return (
     <nav
       ref={navRef}
-      className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 md:flex"
+      className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-5 whitespace-nowrap md:flex lg:gap-10"
     >
       {DASHBOARD_ITEMS.map((item) => (
         <span key={item.href} data-nav-item className="inline-block will-change-transform">
@@ -120,7 +120,7 @@ export function Header() {
         {isRoot && !isAuthenticated && DASHBOARD_ITEMS.length > 0 && <LandingNav />}
 
         {isAuthenticated && (
-          <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-10 md:flex">
+          <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-5 whitespace-nowrap md:flex lg:gap-10">
             {NAV_ITEMS.map((item) => (
               <NavLink key={item.href} {...item} />
             ))}

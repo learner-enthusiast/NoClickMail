@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Calendar, Loader2, Mail, RotateCcw } from "lucide-react";
 import { Button } from "~/components/ui/button";
+import { Hush } from "~/components/ui/orion/mascots";
 import { Skeleton } from "~/components/ui/skeleton";
 import { formatListDate } from "~/lib/mail";
 import { cn } from "~/lib/utils";
@@ -177,7 +178,10 @@ export function ApprovalsList() {
             <Skeleton className="h-14" />
           </div>
         ) : data.items.length === 0 ? (
-          <p className="py-6 text-sm text-muted-foreground">{EMPTY_TEXT[status]}</p>
+          <div className="flex flex-col items-center gap-4 py-14 text-center text-sm text-muted-foreground">
+            <Hush approved={status === "completed"} className="w-28" />
+            {EMPTY_TEXT[status]}
+          </div>
         ) : (
           <ul className="divide-y divide-border">
             {data.items.map((approval) => (

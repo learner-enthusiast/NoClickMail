@@ -149,7 +149,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           id="assistant"
           order={3}
           defaultSize={0}
-          minSize={20}
+          minSize={24}
           maxSize={45}
           open={assistantOpen}
           // Below this width it covers the page, so a remembered layout must not open it.

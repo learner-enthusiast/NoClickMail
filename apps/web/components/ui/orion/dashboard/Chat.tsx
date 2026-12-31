@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, CalendarPlus, Paperclip, Square, X } from "lucide-react";
+import { Hush } from "~/components/ui/orion/mascots";
 import { Button } from "~/components/ui/button";
 import {
   CHAT_MESSAGES_PAGE_SIZE,
@@ -168,13 +169,8 @@ function Transcript({
   attachmentPreviewAnchor: string | null;
   onAttachmentUrlsReady: () => void;
 }) {
-  const {
-    data,
-    isPending,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = agentThreadMessages(threadId);
+  const { data, isPending, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    agentThreadMessages(threadId);
 
   const messages = useMemo(() => {
     if (!data?.pages.length) return [];
@@ -255,18 +251,20 @@ function Transcript({
   return (
     <>
       {!threadId && !pendingUser && !errorMessage && (
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <div className="text-sm leading-relaxed text-muted-foreground">
+          <Hush className="mb-4 w-20" />
           Ask about your email or calendar. Orion can find messages, write replies and schedule
           events, and it checks with you before sending anything.
-        </p>
+        </div>
       )}
       {showInitialLoading && <p className="text-sm text-muted-foreground">Loading conversation…</p>}
       {isFetchingNextPage && (
         <p className="py-2 text-center text-xs text-muted-foreground">Loading earlier messages…</p>
       )}
       {messages
-        .filter((m): m is typeof m & { role: "user" | "assistant" } =>
-          m.role === "user" || m.role === "assistant",
+        .filter(
+          (m): m is typeof m & { role: "user" | "assistant" } =>
+            m.role === "user" || m.role === "assistant",
         )
         .map((m) => (
           <ChatMessageBubble

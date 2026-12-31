@@ -8,8 +8,8 @@ import type { TriageCategory } from "~/hooks/assistant";
 import type { MailSource } from "~/hooks/gmail/lists";
 import { cn } from "~/lib/utils";
 import { trpc } from "~/trpc/client";
+import { Moss, Runner } from "../mascots";
 import { useAssistantSync } from "../workspace/AssistantSync";
-import { OrionBelt } from "../workspace/OrionBelt";
 import { MailView } from "./MailView";
 
 const TABS: { label: string; source: MailSource; emptyText: string }[] = [
@@ -105,7 +105,7 @@ function TriageEmpty({ text, onShowAll }: { text: string; onShowAll: () => void 
     return (
       <div className="p-6" role="status">
         <p className="flex items-center gap-2 text-sm">
-          <OrionBelt busy />
+          <Runner className="w-8" />
           Orion is sorting your mail
         </p>
         <div className="mt-6 space-y-6">
@@ -121,6 +121,7 @@ function TriageEmpty({ text, onShowAll }: { text: string; onShowAll: () => void 
   }
   return (
     <div className="p-6 text-sm">
+      {!error && <Moss className="mb-5 w-28 cursor-pointer" />}
       <p className={error ? "font-medium" : "text-muted-foreground"}>
         {error ? "Orion couldn’t sort your mail" : text}
       </p>

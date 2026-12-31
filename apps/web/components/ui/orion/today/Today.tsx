@@ -21,6 +21,7 @@ import { cn } from "~/lib/utils";
 import { trpc } from "~/trpc/client";
 import { DueChip } from "../mail/MailList";
 import { MailReader } from "../mail/MailReader";
+import { Moss, Runner } from "../mascots";
 import { Entrance } from "../motion/Entrance";
 import { useAssistantSync } from "../workspace/AssistantSync";
 import { OrionBelt } from "../workspace/OrionBelt";
@@ -103,7 +104,11 @@ export function Today() {
             data-enter
             className="mt-4 flex min-h-14 max-w-[60ch] items-start gap-3 text-lg leading-relaxed"
           >
-            <OrionBelt busy={sorting || summary.isFetching} className="mt-1.5" />
+            {sorting && !summary.data ? (
+              <Runner className="-mt-1 w-9 shrink-0" />
+            ) : (
+              <OrionBelt busy={summary.isFetching} className="mt-1.5" />
+            )}
             {sorting && !summary.data ? (
               <p role="status">Orion is going through your mail.</p>
             ) : summary.data ? (
@@ -153,14 +158,17 @@ export function Today() {
               sorting ? (
                 <RowsSkeleton />
               ) : (
-                <div className="rounded-lg border border-border bg-card p-6">
-                  <p className="font-medium">You’re all caught up</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Nobody is waiting for you, and nothing is overdue.
-                  </p>
-                  <Button size="sm" variant="outline" className="mt-4" asChild>
-                    <Link href="/dashboard/inbox">Open inbox</Link>
-                  </Button>
+                <div className="flex flex-wrap items-center gap-6 rounded-lg border border-border bg-card p-6">
+                  <Moss className="w-28 cursor-pointer" />
+                  <div className="min-w-48 flex-1">
+                    <p className="font-medium">You’re all caught up</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Nobody is waiting for you, and nothing is overdue.
+                    </p>
+                    <Button size="sm" variant="outline" className="mt-4" asChild>
+                      <Link href="/dashboard/inbox">Open inbox</Link>
+                    </Button>
+                  </div>
                 </div>
               )
             ) : (

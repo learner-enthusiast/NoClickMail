@@ -82,7 +82,7 @@ const SCENES: Scene[] = [
 ];
 
 /** The product's one loop, playable: Orion prepares, nothing happens until you press the button. */
-export function Demo() {
+export function Demo({ onApprove }: { onApprove?: (approved: boolean) => void }) {
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState(false);
   const scene = SCENES[index]!;
@@ -91,7 +91,7 @@ export function Demo() {
   const first = useRef(true);
   useGSAP(
     () => {
-      // The page's own entrance covers the first scene.
+      // The first scene is already on the page when you arrive.
       if (first.current) {
         first.current = false;
         return;
@@ -117,6 +117,7 @@ export function Demo() {
             onClick={() => {
               setIndex(i);
               setDone(false);
+              onApprove?.(false);
             }}
             className={cn(
               "h-10 cursor-pointer border-b-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -171,7 +172,13 @@ export function Demo() {
               {done ? (
                 <p className="text-sm text-chart-5">{scene.done}</p>
               ) : (
-                <Button size="sm" onClick={() => setDone(true)}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setDone(true);
+                    onApprove?.(true);
+                  }}
+                >
                   {scene.action}
                 </Button>
               )}
