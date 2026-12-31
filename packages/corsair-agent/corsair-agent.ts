@@ -1,12 +1,26 @@
 import { OpenAIAgentsProvider } from "@corsair-dev/mcp";
 import { Agent, AgentInputItem, run, tool } from "@openai/agents";
+import { messageText } from "@repo/assistant/text";
 import { ensureOAuthAccessToken, withCorsairTenant } from "@repo/corsair";
+import GmailService from "@repo/gmail";
 import { countTokens } from "@repo/openai-client";
 import type { RetrievedChunkModelType } from "@repo/rag-models/retrieve.model";
 import type { AgentRagContext, PriorTurnModel } from "./agent.model";
+import { z } from "zod";
 import { extractAgentTextDelta } from "./stream";
 
+const gmail = new GmailService();
+
 type PriorTurn = PriorTurnModel;
+
+/**
+ * Corsair describes its tools in JSON Schema, but leaves a marker from Zod on it. The agents library
+ * takes that for a live validator and refuses it, so pass on the description alone.
+ */
+const corsairTool = ((options: { parameters: object }) => {
+  const { "~standard": _marker, ...parameters } = options.parameters as Record<string, unknown>;
+  return tool({ ...options, parameters } as never);
+}) as unknown as typeof tool;
 
 export default class TenantCorsairAgent {
   private static readonly CORSAIR_AGENT_INSTRUCTIONS = `
@@ -16,6 +30,7 @@ You are Orion — a senior executive assistant with live access to the user's Gm
 Execute the user's request end-to-end with minimal back-and-forth. Prefer action over narration. Every response must move the user closer to a concrete outcome: a draft, a scheduled event, a found email, or a clear decision point.
 
 ## Tool discipline (mandatory)
+0. When \`read_email\` is enough, use it and skip the steps below.
 1. Call \`list_operations\` first when you are unsure what APIs exist or which plugin owns a task.
 2. Call \`get_schema\` before every \`run_script\` so arguments, required fields, and ID formats are exact.
 3. Use \`run_script\` to perform real work — never invent results or pretend a tool ran.
@@ -28,6 +43,8 @@ Execute the user's request end-to-end with minimal back-and-forth. Prefer action
 - If Gmail or Calendar is disconnected, say so plainly and tell the user to connect in Settings — do not hallucinate mailbox contents.
 
 ## Gmail behavior
+- To read or summarize an email whose message ID you have, call \`read_email\`. Do not decode message bodies in \`run_script\`.
+- When asked for a summary, write it: a one-line gist, then the main points as short bullets.
 - Search before fetch: use precise queries (from, subject, newer_than, has:attachment, filename) to minimize API calls.
 - When drafting replies: match the user's tone (concise by default), preserve thread context, and produce send-ready text — not bullet summaries of what you would write.
 - Never send, delete, or permanently modify mail without explicit user confirmation in the current request.
@@ -78,14 +95,34 @@ You are judged on correctness, completion, and brevity — in that order.
 
     const corsairTools = openAIAgentsProvider.build({
       corsair: tenantScopedCorsairClient,
-      tool,
+      tool: corsairTool,
     });
 
     this.corsairAgent = new Agent({
       name: "tenant-corsair-agent",
       instructions: TenantCorsairAgent.CORSAIR_AGENT_INSTRUCTIONS,
-      tools: corsairTools,
+      tools: [this.readEmailTool(), ...corsairTools],
       model: "gpt-4o-mini",
+    });
+  }
+
+  /** Reading a raw message takes a model several tries, so hand it the text. */
+  private readEmailTool() {
+    return tool({
+      name: "read_email",
+      description: "Read one email as plain text, by its Gmail message ID.",
+      parameters: z.object({ messageId: z.string() }),
+      execute: async ({ messageId }) => {
+        const message = await gmail.getMessage(this.tenantId, { id: messageId });
+        return JSON.stringify({
+          from: message.from,
+          to: message.to,
+          date: message.date,
+          subject: message.subject,
+          attachments: message.attachments.map((file) => file.filename),
+          text: messageText(message, 20_000),
+        });
+      },
     });
   }
 

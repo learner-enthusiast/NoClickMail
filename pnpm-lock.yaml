@@ -524,15 +524,24 @@ importers:
       '@openai/agents':
         specifier: ^0.25.0
         version: 0.25.0(@aws-sdk/credential-provider-node@3.972.82)(@smithy/signature-v4@5.7.3)(google-auth-library@10.7.0)(ws@8.23.4)(zod@4.4.3)
+      '@repo/assistant':
+        specifier: workspace:*
+        version: link:../assistant
       '@repo/corsair':
         specifier: workspace:*
         version: link:../corsair
+      '@repo/gmail':
+        specifier: workspace:*
+        version: link:../gmail
       '@repo/openai-client':
         specifier: workspace:*
         version: link:../openai-client
       '@repo/rag-models':
         specifier: workspace:*
         version: link:../rag-models
+      zod:
+        specifier: ^4.3.5
+        version: 4.4.3
     devDependencies:
       '@repo/eslint-config':
         specifier: workspace:*

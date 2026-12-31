@@ -11,8 +11,11 @@
   "dependencies": {
     "@corsair-dev/mcp": "^0.1.22",
     "@openai/agents": "^0.25.0",
+    "@repo/assistant": "workspace:*",
     "@repo/corsair": "workspace:*",
+    "@repo/gmail": "workspace:*",
     "@repo/openai-client": "workspace:*",
-    "@repo/rag-models": "workspace:*"
+    "@repo/rag-models": "workspace:*",
+    "zod": "^4.3.5"
   }
 }

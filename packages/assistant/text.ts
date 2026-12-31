@@ -17,6 +17,22 @@ function htmlToText(html: string): string {
     .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, name: string) => ENTITIES[name] ?? " ");
 }
 
+/** The whole message as plain text, short enough for a model to read. */
+export function messageText(message: GmailMessageDetailType, limit: number): string {
+  const text = message.bodyText?.trim()
+    ? message.bodyText
+    : message.bodyHtml
+      ? htmlToText(message.bodyHtml)
+      : message.snippet;
+  return text
+    .replace(/https?:\/\/\S{80,}/g, "") // Tracking links, longer than what they are attached to.
+    .replace(/&(zwnj|zwj|shy|#847|#8199|#8203);|[\u00ad\u034f\u200b-\u200d\ufeff]/g, "")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/\s*\n\s*\n\s*/g, "\n\n")
+    .trim()
+    .slice(0, limit);
+}
+
 /** What the sender wrote in this message, without the conversation quoted below it. */
 export function newText(message: GmailMessageDetailType, limit: number): string {
   const text = message.bodyText?.trim()
