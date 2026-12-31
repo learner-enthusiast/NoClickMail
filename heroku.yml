@@ -1,0 +1,8 @@
+build:
+  docker:
+    web: Dockerfile
+# Runs before the new version goes live. If it fails, the old version keeps running.
+release:
+  image: web
+  command:
+    - node migrate.mjs && node dist/scripts/corsair-setup.js

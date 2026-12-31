@@ -651,16 +651,16 @@ Private — All rights reserved.
 Every push to `main` deploys the `orion-web` project (root directory `apps/web`). It needs two variables:
 `NEXT_PUBLIC_API_URL` (`https://<api-host>/trpc`, fixed at build time) and `API_INTERNAL_URL` (`https://<api-host>`).
 
-The backend does not deploy on push. Release it with the script below, before the frontend if both changed.
+The backend deploys from the same push. The frontend usually finishes first, so keep API changes compatible with the
+version that is still live, or push the API change on its own first.
 
 ## Deploy the backend to Heroku
 
-```bash
-bash deploy/heroku.sh <app-name>
-```
+Every push to `main` deploys the API too, once the app is connected to this repository (Heroku dashboard, Deploy tab,
+GitHub, then Enable Automatic Deploys for `main`). The app must use the `container` stack.
 
-This builds the image locally, runs the migrations and Corsair setup, then releases the API. Config vars come from
-`.env.prod`, except `PORT`, which Heroku sets itself.
+Heroku builds the root `Dockerfile` as described in `heroku.yml`, runs the migrations and Corsair setup, then releases.
+If either step fails, the previous version stays live. Config vars are set on the app, from `.env.prod`, except `PORT`, which Heroku sets itself.
 
 The API is built to let a serverless Postgres such as Neon sleep: starting up runs no queries, idle connections close
 after 10 seconds, and Google notifications are ignored while nobody has the app open. The daily job that renews Google
