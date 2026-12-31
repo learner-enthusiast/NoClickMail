@@ -301,7 +301,7 @@ function ComposeWindow() {
           {attached.map(({ key, name, size, remove }) => (
             <li
               key={key}
-              className="flex h-8 max-w-full items-center gap-2 rounded-md bg-secondary pl-3 text-sm"
+              className="flex h-8 max-w-full items-center gap-2 rounded-md border border-border pl-3 text-sm"
             >
               <span className="min-w-0 truncate">{name}</span>
               <span className="shrink-0 text-muted-foreground">{formatSize(size)}</span>

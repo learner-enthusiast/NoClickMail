@@ -82,7 +82,7 @@ function Times({
   }
 
   return (
-    <div>
+    <div className="min-w-0">
       <ul className="divide-y divide-border border-y border-border">
         {suggestions(now).map(({ label, date }) => (
           <li key={label}>
